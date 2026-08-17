@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orrery — a solar system to break</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='24' fill='%23ffc584'/><ellipse cx='50' cy='50' rx='46' ry='15' fill='none' stroke='%23ffc584' stroke-width='6' transform='rotate(-20 50 50)'/></svg>">
+<link rel="stylesheet" href="style.css">
+<!-- installable app (PWA): tap Share -> Add to Home Screen on iPad -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#04050c">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Orrery">
+</head>
+<body>
+<canvas id="space"></canvas>
+
+<div id="title">
+  <canvas id="titleCanvas"></canvas>
+  <div id="titleInner">
+    <div id="titleMark">ORRERY</div>
+    <div id="titleSub">a solar system to break · real physics, real consequences</div>
+    <div id="titleBtns">
+      <button class="tbtn" id="tContinue"><b>continue</b><span id="tContinueInfo"></span></button>
+      <button class="tbtn" id="tNew">new system</button>
+      <button class="tbtn" id="tLoad">saved systems</button>
+      <button class="tbtn tsm" id="tHelp">things to try</button>
+    </div>
+    <div id="titlePresets" class="hidden">
+      <button class="tbtn preset" id="tSolar"><b>the solar system</b><span>the real one — January 2000, from NASA data</span></button>
+      <button class="tbtn preset" id="tHatch"><b>grow a system from dust</b><span>a newborn star, a thousand crumbs of rock and ice</span></button>
+      <button class="tbtn preset" id="tBinHatch"><b>twin nursery</b><span>two newborn suns, one shared disk — grow your own Tatooine</span></button>
+      <button class="tbtn preset" id="tLone"><b>a lone star</b><span>an empty sky to build in</span></button>
+      <button class="tbtn preset" id="tTrappist"><b>TRAPPIST-1</b><span>seven worlds, forty light-years away — real orbits, our physics</span></button>
+      <button class="tbtn preset" id="tKepler16"><b>Kepler-16</b><span>the two-sun world — a real planet where every evening ends twice</span></button>
+      <label id="lockRow" title="observer mode: build your system first — add every world you want — then seal it. After sealing, nothing can be added, edited, or removed. Physics is the only editor."><input type="checkbox" id="lockChk"> locked realism — build, then seal for good</label>
+      <button class="tbtn tsm" id="tBack">back</button>
+    </div>
+    <div id="titleSaves" class="hidden">
+      <div id="titleSavesList"></div>
+      <div id="titleSavesIO">
+        <button class="tbtn tsm" id="tsExport">export file</button>
+        <button class="tbtn tsm" id="tsImport">import file</button>
+      </div>
+      <button class="tbtn tsm" id="tsBack">back</button>
+    </div>
+    <div id="titleFoot">every slider has consequences</div>
+  </div>
+</div>
+
+<div id="topbar">
+  <div id="brand" title="menu">ORRERY</div>
+  <div id="editMenu" class="hidden">
+    <button class="bmItem" id="emBody">add body</button>
+    <button class="bmItem" id="emGhosts">ghosts</button>
+    <div class="bmSep"></div>
+    <button class="bmItem" id="emBelt" title="ring the star with 500 asteroids. Select a body first and the belt goes out at its orbit — anywhere you like. Physics decides whether it survives.">asteroid belt</button>
+    <button class="bmItem" id="emShower">comet shower</button>
+    <button class="bmItem" id="emFlyby">stellar flyby</button>
+  </div>
+  <div id="optionsMenu" class="hidden">
+    <label class="bmItem bmToggle" id="apLabel" title="pause automatically at major events — impacts, ignitions, the births of moons and life"><input type="checkbox" id="autoPause"> pause at events</label>
+    <label class="bmItem bmToggle" id="optDeepWarpRow" title="unlock 1,000 & 10,000 yr/s. Above 100, the asteroid belt and Trojans ride approximate rails to keep up — they drift from their true positions until you slow back down"><input type="checkbox" id="optDeepWarp"> deep-time warp</label>
+    <div class="bmSep"></div>
+    <label class="bmItem bmToggle"><input type="checkbox" id="optOrbits" checked> orbit lines</label>
+    <label class="bmItem bmToggle"><input type="checkbox" id="optLabels" checked> labels</label>
+    <div class="bmSep"></div>
+    <button class="bmItem" id="optFrame" title="pull every body back into view">fit to view</button>
+    <button class="bmItem" id="optCinema">cinema mode</button>
+    <div class="bmSep"></div>
+    <button class="bmItem" id="optHelp">things to try</button>
+  </div>
+  <div id="date">Jan 2000</div>
+  <div id="warp">
+    <button id="pauseBtn" title="pause / play (space)">▶</button>
+    <input id="warpSlider" type="range" min="0" max="6" step="1" value="3">
+    <span id="warpLabel">1 month/s</span>
+    <span id="warpEff"></span>
+  </div>
+  <span id="ghostInfo"></span>
+  <div class="spacer"></div>
+  <span class="tgrp"><button id="bodiesBtn" title="every body in this system, at a glance">bodies</button><button id="editMenuBtn" title="add a body, spawn ghosts, or call down a comet shower">edit ▾</button><button id="optionsMenuBtn" title="what you see — orbit lines, labels, framing">options ▾</button><button id="sysOpenBtn" title="save this system — names it the first time, then one-click after (⌘/Ctrl+S)">save</button></span>
+  <!-- hidden proxies: retired topbar buttons whose HANDLERS still power the edit dropdown, title, and shortcuts -->
+  <span hidden><button id="addBtn" title="add a new planet — design it, or throw it by hand">+ body</button><button id="ghostBtn" title="with a body selected: 3 futures where only IT differs — watch what it causes. With nothing selected: ghost the whole system">ghosts</button><button id="resetBtn">solar</button><button id="newBtn">new system</button><button id="sysBtn">systems</button><button id="cinemaBtn" title="cinema mode — the universe, nothing else · move the mouse to return (F)">⛶</button><button id="helpBtn" title="what to try">?</button></span>
+</div>
+
+<div id="savePrompt" class="hidden">
+  <span class="spLabel">name this system</span>
+  <input id="savePromptInput" type="text" placeholder="e.g. my chaos" maxlength="40" autocomplete="off">
+  <button id="savePromptOk">save</button>
+  <button id="savePromptFork" title="save a frozen copy and keep playing the live one">save a copy</button>
+  <button id="savePromptCancel">cancel</button>
+</div>
+<!-- locked realism, build phase: a banner you live under while you place your worlds.
+     Leaving it IS the seal — a two-step so nobody seals by accident. -->
+<div id="buildBanner" class="hidden" title="editor mode — place every world you want. Leaving seals the system: nothing can be added, edited, or removed after that. Only physics gets a say.">
+  <span class="bbText">editor mode · place your worlds · </span><button id="bbSeal">leave &amp; seal</button><span id="bbConfirm" class="hidden">seal for good? <button id="bbYes">yes</button> · <button id="bbNo">not yet</button></span>
+</div>
+<div id="toast" class="hidden"></div>
+
+<div id="editor" class="hidden">
+  <button class="paneClose" title="close (Esc)">×</button>
+  <div id="eTitle">edit body</div>
+  <label class="elabel" id="pmassLabel">mass · Earths</label>
+  <div class="srow2"><input id="massSlider" type="range" min="-8" max="1.6" step="0.002"><input class="dnum small" id="pmassN" type="number" step="any" title="mass"></div>
+  <div class="fusion-hint">brown dwarf at 13 ×J · star at 80 ×J · ≥8 suns dies with a bang · ≥20 leaves a hole</div>
+  <div id="eSqueezeRow">
+    <label class="elabel" title="the Jupiter Squeezer: compress a world below its natural size — density, gravity and escape velocity follow honestly. Crush a gas giant toward 1/13 of its size and its core may briefly believe it is a star.">compression · × natural size</label>
+    <div class="srow2"><input id="squeezeSlider" type="range" min="0.05" max="1.5" step="0.01"><input class="dnum small" id="pSqueezeN" type="number" min="0.05" max="1.5" step="0.01" title="radius as a fraction of natural"></div>
+    <div class="fusion-hint" id="squeezeHint"></div>
+  </div>
+  <div id="eAgeRow">
+    <label class="elabel">stellar age · billions of years</label>
+    <div class="srow2"><input id="ageSlider" type="range" min="0" max="1.25" step="0.005"><input class="dnum small" id="pageN" type="number" min="0" step="any" title="age in billions of years"></div>
+    <div class="fusion-hint">brightens with age · red giant past 100% · dies at 120%</div>
+  </div>
+  <div class="prow" id="eRotRow"><label>day length (h)</label><input class="dnum" id="rotN" type="number" step="any"></div>
+  <div id="eWaterRow">
+    <label class="elabel">water %</label>
+    <div class="srow2"><input id="waterSlider" type="range" min="0" max="1" step="0.01"><input class="dnum small" id="pwaterN" type="number" min="0" max="100" step="0.1" title="water %"></div>
+  </div>
+  <div id="eAtmoRow">
+    <label class="elabel">atmosphere · bar</label>
+    <div class="srow2"><input id="atmoSlider" type="range" min="0" max="1" step="0.005"><input class="dnum small" id="patmoN" type="number" min="0" max="100" step="any" title="pressure in bar"></input></div>
+    <div class="prow"><label>air type</label><select id="atmoType" class="dnum psel"></select></div>
+  </div>
+  <div id="eTiltRow">
+    <label class="elabel">axial tilt °</label>
+    <div class="srow2"><input id="tiltSlider" type="range" min="0" max="180" step="0.5"><input class="dnum small" id="ptiltN" type="number" min="0" max="180" step="0.1" title="tilt in degrees"></div>
+  </div>
+  <div id="eOrbitRows">
+    <div class="prow"><label>distance (AU)</label><input class="dnum" id="orbitDist" type="number" min="0" step="any"></div>
+    <div class="prow"><label>eccentricity</label><input class="dnum" id="orbitEcc" type="number" min="0" max="0.95" step="0.001"></div>
+  </div>
+  <div class="btnrow"><button id="eUndo" title="take back the last god-act (Cmd/Ctrl+Z) — twelve receipts kept · locked systems refuse">undo</button><button id="eClose">done</button></div>
+</div>
+
+<!-- the saves engine room: this panel is never shown directly any more (the title screen's
+     "saved systems" shelf and the topbar "save" button proxy its controls), but its buttons
+     and handlers ARE the save/load/export/import machinery — do not remove. -->
+<div id="systems" class="hidden">
+  <button class="paneClose" title="close (Esc)">×</button>
+  <div id="sTitle">☰ systems</div>
+  <div class="fusion-hint">current: <span id="sCurrent">—</span></div>
+  <div class="btnrow">
+    <input id="sName" type="text" placeholder="name this system">
+    <button id="sSave">save</button>
+  </div>
+  <div class="btnrow"><button id="sFork">fork — freeze a safe copy, keep playing</button></div>
+  <div class="btnrow"><button id="sHatch">new: protoplanetary disk — grow your own planets</button></div>
+  <div id="sList"></div>
+  <div class="fusion-hint" style="margin-top:12px">carry your systems to another device</div>
+  <div class="btnrow"><button id="sCopy">copy saves</button><button id="sPaste">paste saves</button></div>
+  <div class="btnrow"><button id="sExport">export file</button><button id="sImport">import file</button></div>
+  <input id="sFile" type="file" accept="application/json,.json" hidden>
+</div>
+
+<div id="designer" class="hidden">
+  <button class="paneClose" title="close (Esc)">×</button>
+  <div id="dTitle">design a body</div>
+  <input id="dName" type="text" placeholder="name">
+  <div class="prow"><label>orbits</label></div>
+  <select id="dParent"></select>
+  <div class="prow"><label>distance (AU)</label><span id="dDistOut"></span></div>
+  <input id="dDist" type="number" min="0" step="any" value="1.5">
+  <div class="prow"><label>eccentricity</label><input class="dnum" id="dEccN" type="number" min="0" max="0.99" step="0.001" value="0"></div>
+  <input id="dEcc" type="range" min="0" max="0.9" step="0.001" value="0">
+  <div class="prow"><label>inclination °</label><input class="dnum" id="dIncN" type="number" min="0" max="180" step="0.1" value="0"></div>
+  <input id="dInc" type="range" min="0" max="180" step="0.5" value="0">
+  <div class="prow"><label>mass (× Earth)</label><input class="dnum" id="dMassN" type="number" min="0.003" step="any" value="1"></div>
+  <input id="dMass" type="range" min="-8" max="0.48" step="0.002" value="-5.522">
+  <div class="prow"><label>water %</label><input class="dnum" id="dWaterN" type="number" min="0" max="100" step="0.1" value="30"></div>
+  <input id="dWater" type="range" min="0" max="1" step="0.01" value="0.3">
+  <div class="prow"><label>atmosphere (bar)</label><input class="dnum" id="dAtmoN" type="number" min="0" max="100" step="any" value="1"></div>
+  <input id="dAtmo" type="range" min="0" max="1" step="0.005" value="0.6">
+  <div class="prow"><label>air type</label><select id="dAtmoType" class="dnum psel"></select></div>
+  <div class="prow"><label>axial tilt °</label><input class="dnum" id="dTiltN" type="number" min="0" max="180" step="0.01" value="23"></div>
+  <input id="dTilt" type="range" min="0" max="180" step="0.5" value="23">
+  <div class="prow"><label>day length (h)</label><input class="dnum" id="dRotN" type="number" step="any" value="24"></div>
+  <div id="dForecast"></div>
+  <div class="btnrow"><button id="dLaunch">place in orbit</button></div>
+  <div class="btnrow"><button id="dThrow">throw by hand</button><button id="dCancel">cancel</button></div>
+</div>
+
+<div id="panel" class="hidden">
+  <button class="paneClose" title="deselect (Esc)">×</button>
+  <input id="pName" type="text" spellcheck="false">
+  <div id="pType" class="ptype">planet</div>
+  <canvas id="portrait"></canvas>
+  <div id="pTabs">
+    <button class="ptab on" data-pane="tabOverview">planet</button>
+    <button class="ptab" data-pane="tabWorld" id="tabBtnWorld">climate</button>
+    <button class="ptab" data-pane="tabOrbit">orbit</button>
+    <button class="ptab" data-pane="tabLife" id="tabBtnLife">habitable</button>
+    <button class="ptab" data-pane="tabStory">story</button>
+  </div>
+
+  <div id="tabOverview" class="tabpane">
+    <div class="prow"><label>mass</label><span id="massReadout">—</span></div>
+    <div class="prow"><label>radius</label><span id="radiusReadout">—</span></div>
+    <div class="prow"><label>gravity</label><span id="gravVal">—</span></div>
+    <div class="prow"><label>density</label><span id="densVal">—</span></div>
+    <div class="prow"><label>core temp</label><span id="coreVal">—</span></div>
+    <div class="prow" id="tidalRow" title="internal heat from tidal kneading — the body is flexed every orbit by its parent's gravity because its orbit is not a perfect circle. Scales as R·M²·e²/a⁶: closer, heavier parent and a more eccentric orbit knead harder. Io is the most volcanic world in the solar system for exactly this reason."><label>tidal heat</label><span id="tidalVal">—</span></div>
+    <div class="prow" id="activityRow" title="how restless the star's surface is. Young stars spin fast and their dynamos rage; red dwarfs stay hyperactive for billions of years and flare hard enough to strip a planet's air — why the habitability of worlds around TRAPPIST-1 and Proxima is so contested. Old Sun-like stars are quiet."><label>activity</label><span id="activityVal">—</span></div>
+    <div class="prow" id="statRow"><label id="statLabel">temperature</label><span id="statVal">—</span></div>
+    <div class="prow" id="rotRow"><label>day length</label><span id="rotVal">—</span></div>
+    <div class="fusion-hint" id="rotHint"></div>
+    <div id="ageRow">
+      <div class="prow"><label>stellar age</label><span id="ageReadout">—</span></div>
+      <div id="lcBlock" style="display:none">
+        <canvas id="lcGraph" class="sciGraph" title="the pair's combined brightness as a distant edge-on observer measures it. The deep dip is the small star crossing the big one; the shallow dip is it hiding behind. This is the exact signal that led the Kepler telescope to Kepler-16 — derived live from the real orbit, not drawn."></canvas>
+        <div class="graphCap">light curve · edge-on observer</div>
+      </div>
+    </div>
+    <div class="prow" id="moonsRow"><label>moons</label><span id="moonsList">—</span></div>
+    <div class="prow" id="ringsRow"><label>rings</label><span id="ringsVal">—</span></div>
+  </div>
+
+  <div id="tabWorld" class="tabpane hidden">
+    <div class="prow"><label>average temp</label><span id="climTemp">—</span></div>
+    <canvas id="climGraph" class="sciGraph" title="temperature over time — the shaded band is where water stays liquid"></canvas>
+    <div class="graphCap" id="climGraphCap">temperature</div>
+    <canvas id="waterGraph" class="sciGraph" title="water inventory (% of the world that is water) and how much of it is frozen over"></canvas>
+    <div class="graphCap" id="waterGraphCap">water &amp; ice</div>
+    <canvas id="atmoGraph" class="sciGraph" title="surface pressure over time, in bar — log scale, so a thin Mars sky and a crushing Venus sky both fit"></canvas>
+    <div class="graphCap">atmosphere</div>
+    <div id="waterRow">
+      <div class="prow"><label>water</label><span id="waterReadout">—</span></div>
+    </div>
+    <div id="atmoRow">
+      <div class="prow"><label>atmosphere</label><span id="atmoReadout">—</span></div>
+      <div class="prow"><label>air type</label><span id="airTypeVal">—</span></div>
+      <div class="fusion-hint" id="atmoHint"></div>
+    </div>
+    <div id="geoRow">
+      <div class="prow"><label>geology</label><span id="geoReadout">—</span></div>
+    </div>
+    <div id="tiltRow">
+      <div class="prow"><label>axial tilt</label><span id="tiltReadout">—</span></div>
+      <div class="prow"><label>seasons</label><span id="seasonReadout">—</span></div>
+      <div class="fusion-hint" id="tiltHint"></div>
+    </div>
+  </div>
+
+  <div id="tabOrbit" class="tabpane hidden">
+    <div class="prow" id="parentRow"><label>parent body</label><span id="parentVal">—</span></div>
+    <div class="prow" id="orbitDistRow"><label>distance</label><span id="distVal">—</span></div>
+    <div class="prow" id="orbitEccRow"><label>eccentricity</label><span id="eccVal">—</span></div>
+    <div class="prow" id="periodRow"><label>period</label><span id="periodVal">—</span></div>
+    <div class="prow" id="resRow"><label>resonance</label><span id="resVal">—</span></div>
+    <div id="orbitInfo">—</div>
+  </div>
+
+  <div id="tabLife" class="tabpane hidden">
+    <div id="habStats3">
+      <div class="prow"><label>surface oceans</label><span id="oceansVal">—</span></div>
+      <div class="prow"><label>oxygen</label><span id="oxygenVal">—</span></div>
+      <div class="prow"><label>ice coverage</label><span id="iceCovVal">—</span></div>
+    </div>
+    <div id="habRow">
+      <div class="prow"><label>classification</label><span id="habVerdict">—</span></div>
+      <div class="fusion-hint" id="habNotes"></div>
+      <div class="prow" id="lifeRow"><label>life</label><span id="lifeReadout">—</span></div>
+    </div>
+    <div class="hrsep"></div>
+    <div id="habReport"></div>
+  </div>
+
+  <div id="tabStory" class="tabpane hidden">
+    <div id="storyRow"><div class="fusion-hint" id="storyList">—</div></div>
+  </div>
+
+  <div class="btnrow">
+    <button id="editBtn">edit</button>
+    <button id="followBtn" class="off">follow</button>
+    <button id="removeBtn">remove</button>
+  </div>
+</div>
+
+<div id="bodies" class="hidden">
+  <button class="paneClose" title="close (Esc)">×</button>
+  <div id="bTitle">☰ bodies</div>
+  <div id="bFilters">
+    <button class="bfil on" data-f="all">all</button>
+    <button class="bfil" data-f="stars">stars</button>
+    <button class="bfil" data-f="planets">planets</button>
+    <button class="bfil" data-f="moons">moons</button>
+    <button class="bfil" data-f="small" title="dwarf planets · asteroids · comets">small</button>
+  </div>
+  <label class="fusion-hint" style="display:block;cursor:pointer"><input type="checkbox" id="labelsChk" checked> show name labels on the map</label>
+  <div id="bCount" class="fusion-hint"></div>
+  <div id="bList"></div>
+  <div id="ledger" title="the integrator's oath: how well the simulation conserves what nature itself conserves. Collisions and edits legitimately change the books, so the ledger rebases after each event and shows drift since."></div>
+</div>
+
+<div id="help" class="hidden">
+  <button class="paneClose" title="close (Esc)">×</button>
+  <div id="hTitle">✦ things to try</div>
+  <div class="hrow"><b>controls</b> — click a body to open its page · drag to pan · scroll to zoom · space to pause · F for cinema mode (the universe, nothing else) · Cmd/Ctrl+Z takes back the last god-act · every slider has consequences</div>
+  <div class="hrow">Click <b>Jupiter</b> and drag his mass past 80× — hydrogen ignites, and you live in a binary star system now. The outer planets have opinions.</div>
+  <div class="hrow">Click <b>Earth</b>, type <b>0.8</b> in her distance box — watch the moist greenhouse start stealing her oceans, molecule by molecule.</div>
+  <div class="hrow"><b>Remove the Moon</b>, crank the warp to max, and wait a million years. Earth's seasons are held together by that rock. (Regret it? Cmd/Ctrl+Z — the universe keeps twelve receipts.)</div>
+  <div class="hrow">Press <b>ghosts</b> with nothing selected and the whole system forks into three futures. Select <b>Mars</b> first and only he is nudged — watch everyone else feel the difference.</div>
+  <div class="hrow">From the main menu, <b>grow a system from dust</b> at max warp: embryos condense and eat their way to planethood — the title is earned, not given. Or open the <b>twin nursery</b>: two newborn suns carve the heart out of one shared disk, and whatever survives grows under both.</div>
+  <div class="hrow">Open <b>Kepler-16</b> from the presets — a real world where every evening ends twice. Watch its eccentricity breathe on the orbit page; the two suns insist.</div>
+  <div class="hrow">In the <b>+ body</b> designer, give a gas giant a close moon with eccentricity 0.04 — tidal kneading can warm an ocean 5 AU from the sun.</div>
+  <div class="hrow">Click the <b>Sun</b> and drag her age past 100%. Red giants forgive nothing. (120% is a one-way door.)</div>
+  <div class="hrow">Leave any system running long enough and something <b>hyperbolic</b> will fall through — discovered late, gone forever. It was never yours to keep.</div>
+  <div class="hrow">At the bottom of <b>bodies</b>: the conservation ledger — how faithfully the integrator keeps nature's books, live. Watch it while you break things.</div>
+  <div class="hrow">Before anything risky: <b>fork</b>. Your best system deserves a backup timeline. (In locked systems there is no undo and no editing — that is the point of the vow.)</div>
+  <div class="hrow" style="color:#6c7899">Everything here runs on real physics — Mercury's orbit even precesses the way Einstein said it must. The log will tell you what happened, and it does not flatter.</div>
+</div>
+
+<div id="log"></div>
+<div id="hint">click a body · drag to pan · scroll to zoom · space to pause</div>
+
+<script src="js/data.js"></script>
+<script src="js/kepler.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+<script src="js/title.js"></script>
+<script>
+  // register the service worker so the installed app runs offline.
+  // no-ops on file:// (double-click) since SW needs http/https — degrades cleanly.
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js").catch(() => {}));
+  }
+</script>
+</body>
+</html>

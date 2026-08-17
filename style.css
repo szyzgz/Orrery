@@ -1,0 +1,886 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: #04050c;
+  color: #dfe6f5;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+}
+
+#space { position: fixed; inset: 0; display: block; }
+
+/* ---- top bar ---- */
+#topbar {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 50; /* topbar's stacking context sits above the side panels (z3) so its dropdowns win, but below the title overlay (z60) */
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 12px;
+  /* no bar — the controls float over the sky as discrete chips, not a dominant band */
+  pointer-events: none;
+}
+#topbar > * { pointer-events: auto; }
+/* bare text (clock, warp, ghost readout) floats over stars — its own shadow carries it */
+#date, #warpLabel, #warpEff, #ghostInfo { text-shadow: 0 1px 6px #05070f, 0 0 4px rgba(5, 7, 15, 0.92); }
+/* a plain gold wordmark — the masthead, not a button; the ☰ signals it also opens the menu */
+#brand {
+  letter-spacing: 0.34em; font-weight: 700; color: #ffd27d; font-size: 12px;
+  cursor: pointer;
+  display: flex; align-items: center; height: 30px;
+  padding: 0 6px 0 2px;
+  text-shadow: 0 1px 6px #05070f, 0 0 5px rgba(5, 7, 15, 0.9);
+  transition: color 0.15s;
+}
+#brand::before { content: '☰'; margin-right: 10px; letter-spacing: 0; font-weight: 400; opacity: 0.6; transition: opacity 0.15s; }
+#brand:hover { color: #ffe9c2; }
+#brand:hover::before { opacity: 1; }
+
+/* a quiet close affordance in the corner of every panel (Esc also works) */
+.paneClose {
+  position: absolute; top: 7px; right: 8px; z-index: 6;
+  width: 22px; height: 22px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: inherit; font-size: 19px; line-height: 1;
+  color: #6c7899; background: none; border: none; border-radius: 6px;
+  cursor: pointer; transition: color 0.15s, background 0.15s;
+}
+.paneClose:hover { color: #ffe9c2; background: rgba(255, 255, 255, 0.07); }
+#panel .paneClose { top: 5px; }
+#date { min-width: 96px; color: #fff; font-size: 14px; }
+#warp { display: flex; align-items: center; gap: 8px; }
+#warpLabel { min-width: 84px; color: #9fb2d8; }
+#warpEff { color: #ffb066; font-size: 11px; }
+#ghostInfo { color: #b9a8e8; font-size: 11px; margin-left: 6px; }
+.spacer { flex: 1; }
+
+button {
+  /* glass chip is the base material now — no button anywhere is a flat slab (design Fable).
+     real frost: the sky behind every button is blurred through it, not just tinted over */
+  background-color: rgba(24, 30, 52, 0.28);
+  backdrop-filter: blur(11px) saturate(1.7);
+  -webkit-backdrop-filter: blur(11px) saturate(1.7);
+  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.09));
+  color: #eef2fb;
+  border: none;
+  border-radius: 10px;
+  padding: 4px 12px;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1), 0 2px 7px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* topbar buttons: one size, clustered by job — create · worlds · view · help */
+.tgrp { display: inline-flex; gap: 5px; padding: 0 9px; border-left: 1px solid rgba(120, 140, 190, 0.22); flex: none; }
+.tgrp:first-of-type { border-left: none; padding-left: 0; }
+.tgrp:last-of-type { padding-right: 0; }
+#topbar > button, .tgrp > button {
+  width: 96px;
+  height: 30px;
+  padding: 0 6px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+}
+button:hover { background-color: rgba(46, 56, 92, 0.55); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.55), inset 0 -0.5px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.45); }
+button.off { opacity: 0.45; }
+button.on, button.on:hover {
+  background-color: #7fd8c8;
+  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, 0.18));
+  color: #04050c; text-shadow: none;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.8), inset 0 -0.5px 0 rgba(4, 5, 12, 0.25), 0 2px 10px rgba(127, 216, 200, 0.3);
+}
+button.on:hover { background-color: #9de8da; }
+
+input[type="range"] { accent-color: #ffd27d; cursor: pointer; }
+#warpSlider { width: 110px; }
+
+/* ---- body panel ---- */
+#panel {
+  position: fixed; top: 60px; right: 16px;
+  width: 240px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  z-index: 3;
+  background: rgba(10, 13, 26, 0.88);
+  border: 1px solid rgba(120, 140, 190, 0.3);
+  border-radius: 10px;
+  padding: 14px 16px;
+  backdrop-filter: blur(6px);
+}
+#panel.hidden { display: none; }
+#pName {
+  font-size: 17px; font-weight: 700; color: #fff;
+  background: transparent; border: none; border-bottom: 1px dashed rgba(120,140,190,0.25);
+  font-family: inherit; width: 100%; padding: 0 0 2px;
+}
+#pName:focus { outline: none; border-bottom-color: #ffd27d; }
+.srow2 { display: flex; gap: 6px; align-items: center; }
+.srow2 input[type="range"] { flex: 1; width: auto; }
+.dnum.small { width: 64px; font-size: 11px; }
+.ptype { color: #9fb2d8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; margin: 2px 0 12px; }
+.ptype.star { color: #ffd27d; }
+.ptype.bd { color: #e07b5f; }
+.prow {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline; gap: 10px; margin: 8px 0 3px;
+}
+.prow label { color: #8291b5; }
+.prow > span { color: #fff; text-align: right; padding-right: 8px; } /* value spans only (direct children) — nested helper spans must not inherit the inset */
+.prow input, .prow select { justify-self: end; }
+#massSlider { width: 100%; }
+.fusion-hint { color: #6c7899; font-size: 10.5px; margin: 4px 0 4px; }
+#orbitInfo { margin-top: 10px; line-height: 1.55; color: #9fb2d8; }
+#orbitInfo b { color: #fff; font-weight: 600; }
+.btnrow { display: flex; gap: 8px; margin-top: 14px; }
+.btnrow button { flex: 1; }
+
+/* ---- designer dialog ---- */
+#designer {
+  position: fixed; top: 60px; left: 16px;
+  width: 252px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  z-index: 3;
+  background: rgba(10, 13, 26, 0.92);
+  border: 1px solid rgba(120, 140, 190, 0.3);
+  border-radius: 10px;
+  padding: 14px 16px;
+  backdrop-filter: blur(6px);
+}
+#designer.hidden { display: none; }
+#dTitle { font-size: 15px; font-weight: 700; color: #7fd8c8; margin-bottom: 10px; letter-spacing: 0.06em; }
+#designer input[type="text"], #designer input[type="number"], #designer select {
+  width: 100%;
+  color: #dfe6f5; border: none; border-radius: 9px; font: inherit; outline: none;
+  padding: 5px 9px;
+  background: rgba(4, 5, 12, 0.32);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1);
+  transition: box-shadow 0.15s;
+}
+#designer input[type="range"] { width: 100%; }
+.psel { width: 148px !important; text-align: left; }
+#habVerdict { font-weight: 600; }
+.dnum {
+  width: 92px; text-align: right; padding: 3px 8px;
+  color: #dfe6f5; border: none; border-radius: 9px; font: inherit; outline: none;
+  background: rgba(4, 5, 12, 0.32);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1);
+  transition: box-shadow 0.15s;
+}
+#dForecast {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  color: #9fb2d8;
+  line-height: 1.5;
+  font-size: 12px;
+  min-height: 3em;
+  background: linear-gradient(155deg, rgba(120, 140, 190, 0.12), rgba(10, 13, 26, 0.14));
+  backdrop-filter: blur(9px) saturate(1.7) brightness(1.22);
+  -webkit-backdrop-filter: blur(9px) saturate(1.7) brightness(1.22);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.18), 0 3px 10px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+}
+#dForecast b { color: #fff; }
+#dForecast .bad { color: #ff8a5c; }
+#dLaunch { background-color: rgba(127, 216, 200, 0.18); } /* re-skinned as teal glass below */
+#dLaunch:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ---- systems manager ---- */
+#systems {
+  position: fixed; top: 60px; left: 16px;
+  width: 280px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  background: rgba(10, 13, 26, 0.92);
+  border: 1px solid rgba(120, 140, 190, 0.3);
+  border-radius: 10px;
+  padding: 14px 16px;
+  backdrop-filter: blur(6px);
+  z-index: 4;
+}
+#systems.hidden { display: none; }
+#sTitle { font-size: 15px; font-weight: 700; color: #e8c572; margin-bottom: 6px; letter-spacing: 0.06em; }
+#sName {
+  flex: 1;
+  color: #dfe6f5; border: none; border-radius: 9px; font: inherit; outline: none;
+  padding: 5px 9px;
+  min-width: 0;
+  background: rgba(4, 5, 12, 0.32);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1);
+  transition: box-shadow 0.15s;
+}
+#sList { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.srow {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; border-radius: 11px;
+  background: rgba(4, 5, 12, 0.28);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
+}
+.srow .sinfo { flex: 1; min-width: 0; }
+.srow .sinfo b { display: block; color: #fff; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srow .sinfo span { color: #6c7899; font-size: 10.5px; }
+.srow button { padding: 3px 9px; font-size: 12px; }
+.srow .sdel {
+  color: #ffb096;
+  background: linear-gradient(155deg, rgba(255, 138, 92, 0.16), rgba(255, 138, 92, 0.04) 55%, rgba(255, 138, 92, 0.10));
+  box-shadow: inset 0 0.5px 0 rgba(255, 196, 170, 0.4), 0 2px 7px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 138, 92, 0.3);
+}
+
+/* ---- bodies inventory ---- */
+#bodies {
+  position: fixed; top: 60px; left: 16px;
+  width: 270px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  background: rgba(10, 13, 26, 0.92);
+  border: 1px solid rgba(120, 140, 190, 0.3);
+  border-radius: 10px;
+  padding: 14px 16px;
+  backdrop-filter: blur(6px);
+  z-index: 4;
+}
+#bodies.hidden { display: none; }
+#bTitle { font-size: 15px; font-weight: 700; color: #9fd8de; margin-bottom: 6px; letter-spacing: 0.06em; }
+#bList { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; }
+.brow {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.brow:hover { background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.2); }
+.brow .bdot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 6px rgba(255, 255, 255, 0.25); }
+.brow .bname { color: #fff; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brow .bmeta { color: #6c7899; font-size: 10.5px; white-space: nowrap; }
+#moonsList span { color: #9fd8de; cursor: pointer; }
+#moonsList span:hover { text-decoration: underline; }
+
+/* ---- help overlay ---- */
+#help {
+  position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw);
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  background: rgba(10, 13, 26, 0.95);
+  border: 1px solid rgba(120, 140, 190, 0.35);
+  border-radius: 12px;
+  padding: 18px 22px;
+  backdrop-filter: blur(8px);
+  z-index: 5;
+}
+#help.hidden { display: none; }
+#hTitle { font-size: 16px; font-weight: 700; color: #ffd27d; margin-bottom: 12px; letter-spacing: 0.06em; }
+.hrow { color: #b9c4de; line-height: 1.55; font-size: 12.5px; padding: 6px 0; border-top: 1px solid rgba(120, 140, 190, 0.12); }
+.hrow:first-of-type { border-top: none; }
+.hrow b { color: #fff; }
+
+/* ---- event log ---- */
+/* the log is gone — events surface as a few transient toasts that fade and vanish.
+   the biography that matters is kept in each body's profile story, not here. */
+#log {
+  position: fixed; left: 16px; bottom: 40px;
+  width: 340px;
+  display: flex; flex-direction: column-reverse; /* newest lowest, older drifting up */
+  gap: 5px;
+  pointer-events: none;
+}
+.logline {
+  border-left: 2px solid rgba(120, 140, 190, 0.45);
+  padding: 2px 10px;
+  line-height: 1.5;
+  color: #b9c4de;
+  font-size: 12px;
+  /* no card — just text, kept legible over the stars by its own shadow */
+  text-shadow: 0 1px 2px #05070f, 0 0 7px rgba(5, 7, 15, 0.96), 0 0 2px rgba(5, 7, 15, 0.9);
+  opacity: 0; transform: translateY(6px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.logline.show { opacity: 1; transform: none; }
+.logline.out { opacity: 0; transform: translateY(-4px); }
+.logline .lt { color: #6c7899; margin-right: 8px; font-size: 10.5px; }
+.logline.collision { border-left-color: #ff8a5c; color: #ffd6c2; }
+.logline.moon { border-left-color: #7fd8c8; color: #cdf0e8; }
+.logline.star { border-left-color: #ffd27d; color: #ffe9c2; }
+.logline.eject { border-left-color: #6081e8; color: #c2d0f5; }
+.logline.warn { border-left-color: #e8c572; color: #f0e0b5; }
+.logline.climate { border-left-color: #d96a45; color: #f2c9b8; }
+
+/* ---- hint ---- */
+#hint {
+  position: fixed; bottom: 12px; left: 0; right: 0;
+  text-align: center;
+  color: #4d5877;
+  font-size: 11px;
+  pointer-events: none;
+}
+#hint.active { color: #7fd8c8; font-size: 12px; }
+
+/* ---- title screen ---- */
+#title {
+  position: fixed; inset: 0; z-index: 60;
+  background: radial-gradient(ellipse at 50% 32%, #0b1024 0%, #04050c 72%);
+  transition: opacity 0.7s ease;
+}
+#title.fade { opacity: 0; pointer-events: none; }
+#titleCanvas { position: absolute; inset: 0; }
+#titleInner {
+  position: relative;
+  height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+#titleMark {
+  font-weight: 700;
+  font-size: 52px; letter-spacing: 0.5em; margin-left: 0.5em; /* optically recenter */
+  background: linear-gradient(115deg, #fff3da 8%, #ffd27d 42%, #e8b96a 68%, #ffe9c2 94%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 26px rgba(255, 210, 125, 0.3));
+}
+#titleSub { color: #8291b5; font-size: 12.5px; margin-bottom: 26px; }
+#titleBtns { display: flex; flex-direction: column; gap: 9px; pointer-events: auto; }
+.tbtn {
+  width: 280px; padding: 11px 0; font-size: 13.5px;
+  background-color: rgba(20, 26, 48, 0.55);
+}
+.tbtn:hover { background-color: rgba(46, 56, 92, 0.6); }
+.tbtn.tsm { padding: 7px 0; font-size: 12px; opacity: 0.8; }
+#titleFoot { position: absolute; bottom: 20px; color: #3d4763; font-size: 10.5px; }
+
+/* ---- log entries arrive gently, linger, then recede into the dark ---- */
+@keyframes logIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@keyframes logAge { to { opacity: 0.2; } }
+.logline { animation: logIn 0.35s ease, logAge 1.4s ease 7s forwards; }
+
+/* ---- profile tabs ---- */
+#pTabs, #bFilters {
+  display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 10px; padding: 3px;
+  border-radius: 12px; background: rgba(4, 5, 12, 0.28);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
+}
+.ptab, .bfil {
+  flex: 1 1 30%; padding: 5px 0; font-size: 10.5px; white-space: nowrap;
+  background: transparent; border: none; border-radius: 9px; color: #9daccd;
+  transition: color 0.15s, background 0.15s;
+}
+.ptab:hover, .bfil:hover { color: #dfe6f5; background-color: rgba(255, 255, 255, 0.05); }
+.ptab.on, .ptab.on:hover, .bfil.on, .bfil.on:hover {
+  color: #fff;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.12));
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    0 0 0 0.5px rgba(255, 210, 125, 0.35);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.tabpane.hidden { display: none; }
+#tabStory #storyList { font-size: 11.5px; line-height: 1.6; max-height: 46vh; overflow-y: auto; }
+
+/* ---- small delights ---- */
+button { transition: background 0.15s, transform 0.12s, border-color 0.15s; }
+button:hover { transform: translateY(-1px); }
+button:active { transform: translateY(0); }
+.dnum:focus, #designer select:focus, #designer input:focus, #sName:focus {
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(255, 210, 125, 0.45), 0 0 10px rgba(255, 210, 125, 0.18);
+}
+@keyframes paneIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+#panel:not(.hidden), #designer:not(.hidden), #editor:not(.hidden), #systems:not(.hidden), #bodies:not(.hidden), #help:not(.hidden) {
+  animation: paneIn 0.22s ease;
+}
+#panel label[title], #designer label[title], #editor label[title] { cursor: help; border-bottom: 1px dotted rgba(130, 145, 181, 0.4); }
+
+/* ---- the livable? report ---- */
+.hrep { font-size: 11.5px; line-height: 1.5; padding: 5px 0; border-top: 1px solid rgba(120,140,190,0.1); color: #b9c4de; }
+.hrep:first-child { border-top: none; }
+.hrep.ok { color: #a5d8b5; }
+.hrep.meh { color: #e8d5a0; }
+.hrep.bad { color: #ffb096; }
+#habReport .verdictline { font-size: 13px; font-weight: 600; padding-bottom: 7px; }
+
+/* narrow windows: the bar tightens instead of clipping */
+@media (max-width: 1360px) {
+  #topbar > button, .tgrp > button { width: 82px; font-size: 11px; }
+  .tgrp { padding: 0 6px; gap: 4px; }
+  #warpSlider { width: 92px; }
+  #date { min-width: 84px; }
+  #warpLabel { min-width: 76px; font-size: 12px; }
+}
+
+/* ---- star wallpaper: buttons are windows into one shared sky (Jackie's Cloud Island idea) ----
+   background-attachment:fixed anchors every layer to the viewport, so the field
+   continues seamlessly from button to button — and a lone meteor (layer 1) glides
+   along the whole strip every ~84 s, crossing each window in turn */
+@keyframes skyDrift {
+  0%     { background-position: -300px -2px, 0 0, 0 0, 0 0; }
+  2.5%   { background-position: 2500px 42px, -2.1px 0.7px, 1.65px -1.1px, -3.3px -0.9px; }
+  2.51%  { background-position: -300px -2px, -2.1px 0.7px, 1.65px -1.1px, -3.3px -0.9px; }
+  100%   { background-position: -300px -2px, -84px 28px, 66px -44px, -132px -36px; }
+}
+#topbar > button, .tgrp > button, .tbtn {
+  background-image:
+    linear-gradient(90deg, transparent 0%, rgba(232, 236, 245, 0.28) 55%, rgba(248, 250, 255, 0.95) 96%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 11px 7px, rgba(223, 230, 245, 0.6) 50%, transparent 51%),
+    radial-gradient(1.7px 1.7px at 41px 23px, rgba(255, 210, 125, 0.45) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 23px 15px, rgba(159, 178, 216, 0.55) 50%, transparent 51%);
+  background-size: 220px 4px, 84px 28px, 66px 44px, 132px 36px;
+  background-repeat: no-repeat, repeat, repeat, repeat;
+  background-position: -300px -2px, 0 0, 0 0, 0 0;
+  background-attachment: fixed;
+  animation: skyDrift 84s linear infinite;
+}
+/* hover: the window's stars glow a little brighter */
+.tgrp > button:hover, .tbtn:hover {
+  background-image:
+    linear-gradient(90deg, transparent 0%, rgba(232, 236, 245, 0.28) 55%, rgba(248, 250, 255, 0.95) 96%, transparent 100%),
+    radial-gradient(1.35px 1.35px at 11px 7px, rgba(223, 230, 245, 0.85) 50%, transparent 51%),
+    radial-gradient(1.85px 1.85px at 41px 23px, rgba(255, 210, 125, 0.65) 50%, transparent 51%),
+    radial-gradient(1.35px 1.35px at 23px 15px, rgba(159, 178, 216, 0.8) 50%, transparent 51%);
+}
+/* toggled-on: the stars light up fully over teal-tinted glass (Jackie's idea) */
+#topbar button.on, .tgrp > button.on {
+  background-color: rgba(52, 104, 94, 0.6);
+  color: #dff5ef; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0.5px 0 rgba(210, 255, 244, 0.55), inset 0 -0.5px 0 rgba(4, 5, 12, 0.2), 0 0 0 0.5px rgba(127, 216, 200, 0.55), 0 0 12px rgba(127, 216, 200, 0.25);
+  background-image:
+    linear-gradient(90deg, transparent 0%, rgba(232, 236, 245, 0.28) 55%, rgba(248, 250, 255, 0.95) 96%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 11px 7px, rgba(235, 240, 250, 1) 50%, transparent 51%),
+    radial-gradient(2px 2px at 41px 23px, rgba(255, 220, 150, 0.95) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 23px 15px, rgba(185, 200, 235, 0.95) 50%, transparent 51%);
+}
+@media (prefers-reduced-motion: reduce) {
+  #topbar > button, .tgrp > button, .tbtn { animation: none; }
+}
+
+/* ---- the portrait: a window seat view of the selected world ---- */
+#portrait {
+  display: block; width: 100%; height: 122px;
+  margin: 0 0 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(120, 140, 190, 0.18);
+  background: #04050c;
+}
+
+/* ---- the editorial pass: a serif voice for ceremonial moments ---- */
+#pName { font-weight: 700; font-size: 17px; }
+
+#titleSub { letter-spacing: 0.22em; text-transform: uppercase; font-size: 10.5px; color: #b6c2e0; margin-top: 2px; text-shadow: 0 1px 3px rgba(4,5,12,0.95), 0 0 14px rgba(4,5,12,0.9); }
+
+/* ---- Liquid Glass base — the panel's actual background, frost, and gold-corner edge are
+   defined in the effective "instrument modules" block further down. Only isolation lives here
+   (so the panel's ::after inner-glow, z-index:-1, stays inside the pane). ---- */
+#panel, #designer, #editor, #systems, #bodies, #help {
+  isolation: isolate;
+  border: none;
+}
+.tbtn {
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  border-radius: 11px;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1), 0 2px 7px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.15);
+}
+.tbtn:hover { box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.55), inset 0 -0.5px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 210, 125, 0.65); }
+
+/* ---- profile chapters: parent link + section divider ---- */
+#parentVal { color: #9fd8de; cursor: pointer; }
+#parentVal:hover { text-decoration: underline; }
+.hrsep { border-top: 1px solid rgba(120, 140, 190, 0.15); margin: 10px 0 6px; }
+
+/* ---- the preset chooser: one door, many worlds ---- */
+#titlePresets { display: flex; flex-direction: column; align-items: center; gap: 9px; pointer-events: auto; }
+#titlePresets.hidden { display: none; }
+/* the saved-systems shelf on the title — every button the same preset size */
+#titleSaves { display: flex; flex-direction: column; align-items: center; gap: 9px; pointer-events: auto; }
+#titleSaves.hidden { display: none; }
+#titleSavesList { display: flex; flex-direction: column; align-items: center; gap: 9px; max-height: 48vh; overflow-y: auto; }
+#titleSaves .tbtn { width: 340px; }               /* saves, IO buttons and back all match the presets */
+.tsRow { position: relative; }                     /* the delete × overlays the button's own corner, so widths stay uniform */
+.tsDel { position: absolute; top: 6px; right: 7px; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; line-height: 1; color: #6c7899; background: none; border: none; border-radius: 6px; cursor: pointer; transition: color 0.15s, background 0.15s; }
+.tsDel:hover { color: #ff8a5c; background: rgba(255, 255, 255, 0.08); }
+.tsDel.armed { color: #ff8a5c; background: rgba(255, 138, 92, 0.22); box-shadow: 0 0 0 1px rgba(255, 138, 92, 0.5); } /* click once to arm, again to delete */
+.tsEmpty { color: #6c7899; font-size: 12px; text-align: center; padding: 18px 8px; line-height: 1.5; max-width: 340px; }
+#titleSavesIO { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+#titleBtns.hidden { display: none; }
+.tbtn.preset { width: 340px; padding: 9px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tbtn.preset b { font-size: 13.5px; font-weight: 600; }
+.tbtn.preset span { font-size: 10.5px; color: #8291b5; }
+/* the continue button carries the name/bodies/year of whatever it resumes */
+#tContinue { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#tContinue b { font-weight: 600; }
+#tContinueInfo { font-size: 10.5px; color: #8291b5; }
+#tContinueInfo:empty { display: none; }
+.tbtn.preset:disabled { opacity: 0.4; cursor: default; }
+.tbtn.preset:disabled:hover { background-color: rgba(20, 26, 48, 0.55); transform: none; box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1), 0 2px 7px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.15); }
+
+/* ---- cinema mode: the universe, nothing else ---- */
+#topbar, #panel, #designer, #editor, #systems, #bodies, #help, #log, #hint { transition: opacity 0.7s ease; }
+body.cinema #topbar, body.cinema #panel, body.cinema #designer, body.cinema #editor, body.cinema #systems,
+body.cinema #bodies, body.cinema #help, body.cinema #log, body.cinema #hint {
+  opacity: 0; pointer-events: none;
+}
+body.cinema, body.cinema * { cursor: none !important; } /* beats the canvas's inline hover cursor */
+#cinemaBtn { width: 34px !important; }
+
+/* ---- real worlds carry their real history ---- */
+.lore {
+  font-size: 12px; line-height: 1.65; color: #c4cfe6;
+  padding-bottom: 9px; margin-bottom: 8px;
+  border-bottom: 1px solid rgba(120, 140, 190, 0.15);
+}
+
+/* ---- glass chip buttons (design Fable's), for pane action rows ---- */
+.btnrow button {
+  border: none; border-radius: 11px; color: #eef2fb;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.09));
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1), 0 2px 7px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.btnrow button:hover {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.14));
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.55), inset 0 -0.5px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+/* ---- glass chips for every pane button (tabs and topbar excluded) ---- */
+#panel button:not(.ptab), #designer button:not(.stepper), #editor button:not(.stepper), #systems button, #bodies button:not(.bfil), #help button {
+  border: none; border-radius: 10px; color: #eef2fb;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.09));
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1), 0 2px 7px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+#panel button:not(.ptab):hover, #designer button:not(.stepper):hover, #editor button:not(.stepper):hover, #systems button:hover, #bodies button:not(.bfil):hover, #help button:hover {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.14));
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.55), inset 0 -0.5px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+#designer button#dLaunch {
+  color: #dff5ef;
+  background: linear-gradient(155deg, rgba(127, 216, 200, 0.24), rgba(127, 216, 200, 0.07) 55%, rgba(127, 216, 200, 0.15));
+  box-shadow: inset 0 0.5px 0 rgba(200, 245, 235, 0.45), 0 2px 7px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(127, 216, 200, 0.4);
+}
+#systems .sdel, #systems .sdel:hover {
+  color: #ffb096;
+  background: linear-gradient(155deg, rgba(255, 138, 92, 0.16), rgba(255, 138, 92, 0.04) 55%, rgba(255, 138, 92, 0.10));
+  box-shadow: inset 0 0.5px 0 rgba(255, 196, 170, 0.4), 0 2px 7px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 138, 92, 0.3);
+}
+
+/* ---- the editor: the workshop where the sliders live now ---- */
+#editor {
+  position: fixed; top: 60px; left: 16px;
+  width: 252px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  z-index: 4;
+  padding: 14px 16px;
+}
+#editor.hidden { display: none; }
+#eTitle { font-size: 15px; font-weight: 700; color: #ffd27d; margin-bottom: 10px; letter-spacing: 0.06em; }
+.elabel { display: block; color: #8291b5; margin: 10px 0 3px; }
+
+/* ---- compound values: phrase beneath the number, both on the rail ---- */
+.vsub { display: block; color: #8291b5; font-size: 11px; line-height: 1.4; font-weight: 400; }
+
+/* ---- top-bar hierarchy (design Fable's v2, grafted onto the 4-button bar) ---- */
+#addBtn {
+  color: #bff0e5;
+  background-color: rgba(52, 104, 94, 0.5);
+  border-color: rgba(127, 216, 200, 0.4);
+  box-shadow: inset 0 0.5px 0 rgba(210, 255, 244, 0.35), 0 2px 8px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(127, 216, 200, 0.3);
+}
+#addBtn:hover { background-color: rgba(64, 128, 116, 0.6); }
+#helpBtn, #cinemaBtn { width: 34px !important; padding: 0; opacity: 0.8; }
+#helpBtn:hover, #cinemaBtn:hover { opacity: 1; }
+
+/* ---- panes: glass frame fixed, content scrolls inside ---- */
+#panel, #designer, #editor, #systems, #bodies, #help { overflow: hidden; display: flex; flex-direction: column; }
+.paneScroll { overflow-y: auto; min-height: 0; }
+
+/* ---- input wells announce themselves before you click ---- */
+.dnum, #designer input[type="text"], #designer input[type="number"], #sName { cursor: text; }
+.dnum:hover, #designer input:hover, #editor input:hover, #sName:hover {
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+/* ---- number wells: the beige antiques are evicted; subtle glyphs take over ---- */
+input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.stepwrap { position: relative; display: inline-flex; }
+#designer .stepwrap { display: flex; width: 100%; }
+.prow .stepwrap { justify-self: end; }
+.stepwrap > input { padding-right: 25px; }
+.steppers { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; }
+.stepper, .stepper:hover, .stepper:active {
+  background: none; box-shadow: none; text-shadow: none; border: none; padding: 0;
+  width: 15px; height: 9px; border-radius: 2px; position: relative;
+  color: #8291b5; opacity: 0.6; cursor: pointer; transform: none;
+}
+/* crisp CSS-triangle glyphs — sharp at any size, unlike tiny blurred unicode arrows */
+.stepper::before {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent;
+}
+.stepper.up::before { border-bottom: 5px solid currentColor; }
+.stepper.down::before { border-top: 5px solid currentColor; }
+.stepwrap:hover .stepper { opacity: 0.85; }
+.stepper:hover { color: #ffd27d; opacity: 1; }
+
+/* ---- steppers sit inside their wells even in prow rows (the 8px value-inset must not grab the wrap) ---- */
+.prow .stepwrap { padding-right: 0; }
+/* the designer's #-scoped and .dnum paddings outrank .stepwrap's — restore the
+   clearance so the value never sits under its own arrows (specificity 1,2,1) */
+#designer .stepwrap > input { padding-right: 27px; }
+
+/* ---- the 1px hover lift is a CSS transform, and transforms unhook fixed backgrounds:
+   wallpapered buttons keep their window into the shared sky instead of lifting ---- */
+#topbar button:hover, .tgrp > button:hover, .tbtn:hover,
+#topbar button:active, .tgrp > button:active, .tbtn:active { transform: none; }
+
+/* ---- locked realism: the vow checkbox on the preset shelf ---- */
+#lockRow { color: #8291b5; font-size: 10.5px; cursor: pointer; letter-spacing: 0.04em; padding: 2px 0; }
+#lockRow input { accent-color: #ffd27d; vertical-align: -1px; }
+#lockRow:hover { color: #b6c2e0; }
+
+/* the conservation ledger: the integrator's oath, in the corner of the books */
+#ledger {
+  margin-top: 8px; padding-top: 7px;
+  border-top: 1px solid rgba(120, 140, 190, 0.18);
+  color: #6c7899; font-size: 10px; letter-spacing: 0.02em;
+  cursor: help;
+}
+
+/* habitability rows lead with a quiet label instead of an emoji (the constitution) */
+.hlab {
+  display: inline-block; min-width: 56px; margin-right: 4px;
+  color: #7f8bab; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em;
+}
+
+/* ============================================================================
+   OBSERVATORY INSTRUMENT — a redesign pass (Fable, for the DLR portfolio).
+   Turns the soft glass cards into precision instrument modules: squarer,
+   engraved, with a signature gold corner-tick frame. Stays inside the
+   constitution — mono only, no italics, no emoji, star-buttons untouched.
+   ============================================================================ */
+:root {
+  --ob-gold: #ffd27d;
+  --ob-gold-dim: rgba(201, 160, 90, 0.62);
+  --ob-line: rgba(130, 145, 190, 0.16);
+  --ob-faint: #8291b5;
+}
+
+/* ---- panels: frosted glass at the same level as the topbar buttons (Jackie's calibration).
+   NOTE: this block is the EFFECTIVE one — it overrides the earlier #panel glass block (~line 477),
+   so panel background/backdrop live HERE. ---- */
+#panel, #designer, #editor, #systems, #bodies, #help {
+  border-radius: 7px;
+  background: linear-gradient(162deg, rgba(26, 32, 56, 0.30), rgba(15, 19, 36, 0.36));
+  backdrop-filter: blur(16px) saturate(1.7);
+  -webkit-backdrop-filter: blur(16px) saturate(1.7);
+  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(130, 145, 190, 0.12);
+}
+/* ::before → the signature: a hairline gold border revealed only at the four
+   corners, like registration marks on an engineering drawing */
+#panel::before, #designer::before, #editor::before, #systems::before, #bodies::before, #help::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+  padding: 0; background: none;
+  border: 1px solid var(--ob-gold-dim);
+  -webkit-mask:
+    linear-gradient(#000, #000) 0 0 / 15px 15px no-repeat,
+    linear-gradient(#000, #000) 100% 0 / 15px 15px no-repeat,
+    linear-gradient(#000, #000) 0 100% / 15px 15px no-repeat,
+    linear-gradient(#000, #000) 100% 100% / 15px 15px no-repeat;
+  -webkit-mask-composite: source-over;
+  mask:
+    linear-gradient(#000, #000) 0 0 / 15px 15px no-repeat,
+    linear-gradient(#000, #000) 100% 0 / 15px 15px no-repeat,
+    linear-gradient(#000, #000) 0 100% / 15px 15px no-repeat,
+    linear-gradient(#000, #000) 100% 100% / 15px 15px no-repeat;
+  mask-composite: add;
+}
+/* ::after → a very quiet top-edge glow, the last whisper of the glass */
+#panel::after, #designer::after, #editor::after, #systems::after, #bodies::after, #help::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: radial-gradient(150% 55% at 50% -12%, rgba(120, 140, 190, 0.10), transparent 62%);
+}
+
+/* ---- panel headers: a name, then an engraved rule ---- */
+#eTitle, #dTitle, #sTitle, #bTitle, #hTitle {
+  padding-bottom: 9px; margin-bottom: 12px;
+  border-bottom: 1px solid var(--ob-line);
+  letter-spacing: 0.03em;
+}
+.ptype { border-bottom: 1px solid var(--ob-line); padding-bottom: 10px; margin: 3px 0 12px; }
+#pName { border-bottom-style: dashed; }
+
+/* ---- precision faders: real instrument sliders, not OS defaults ---- */
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  height: 18px; background: transparent; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 2px;
+  background:
+    repeating-linear-gradient(90deg, rgba(130, 145, 190, 0.30) 0 1px, transparent 1px 11px),
+    linear-gradient(rgba(4, 5, 12, 0.92), rgba(4, 5, 12, 0.92));
+  box-shadow: inset 0 0 0 1px rgba(130, 145, 190, 0.14);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 5px; height: 15px; margin-top: -6px; border-radius: 1.5px;
+  background: linear-gradient(#ffe7b4, #ffd27d 55%, #d6a748);
+  box-shadow: 0 0 7px rgba(255, 210, 125, 0.5), 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+input[type="range"]::-moz-range-track {
+  height: 3px; border-radius: 2px; background: rgba(4, 5, 12, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(130, 145, 190, 0.14);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 5px; height: 15px; border: none; border-radius: 1.5px;
+  background: linear-gradient(#ffe7b4, #ffd27d 55%, #d6a748);
+  box-shadow: 0 0 7px rgba(255, 210, 125, 0.5), 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* ---- tabs & filters: an underlined instrument tab bar (no more ragged pills) ---- */
+#pTabs, #bFilters {
+  display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 1px 15px;
+  padding: 0; margin: 6px 0 13px;
+  background: none; box-shadow: none; border-radius: 0;
+  border-bottom: 1px solid var(--ob-line);
+}
+.ptab, .bfil {
+  flex: 0 0 auto; padding: 5px 1px 6px; font-size: 11px; white-space: nowrap;
+  background: none; color: var(--ob-faint); border: none; border-radius: 0;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  box-shadow: none; /* tabs are text, not raised buttons — no per-tab drop-shadow line */
+  transition: color 0.15s, border-color 0.15s;
+}
+.ptab:hover, .bfil:hover { color: #dfe6f5; background: none; }
+.ptab.on, .ptab.on:hover, .bfil.on, .bfil.on:hover {
+  color: #ffe9c2; background: none; box-shadow: none; text-shadow: none; font-weight: 700;
+}
+
+/* ---- the conservation ledger: promoted from footnote to telemetry ---- */
+#ledger {
+  margin-top: 12px; padding-top: 10px;
+  border-top: 1px solid var(--ob-line);
+  color: #6c7899; font-size: 9.5px; letter-spacing: 0.06em; line-height: 1.6;
+  font-variant-numeric: tabular-nums; text-transform: uppercase;
+}
+
+/* ---- title screen: legibility + a designed wordmark ---- */
+#titleInner::before {
+  content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(680px, 92vw); height: 560px; border-radius: 50%; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(4, 5, 12, 0.62) 0%, rgba(4, 5, 12, 0.30) 46%, transparent 72%);
+}
+#titleInner > *:not(#titleFoot) { position: relative; z-index: 1; }
+#titleFoot { z-index: 1; }
+#titleMark { letter-spacing: 0.34em; margin-left: 0.34em; }
+/* the menu keeps its sacred star wallpaper; just squarer, with a gold hairline */
+.tbtn {
+  border-radius: 7px;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.34), 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(201, 160, 90, 0.24);
+}
+.tbtn:hover { box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.5), 0 4px 12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 210, 125, 0.6); }
+
+/* ---- topbar: an instrument console, zoned by hairlines ---- */
+#topbar { box-shadow: inset 0 -1px 0 rgba(130, 145, 190, 0.16), 0 8px 26px rgba(0, 0, 0, 0.35); }
+/* the sim clock: its own zone, tabular, telemetry-grade */
+#date {
+  border-left: 1px solid var(--ob-line); margin-left: 5px; padding-left: 13px;
+  color: #eaeefb; font-size: 13.5px; letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums; min-width: 96px;
+}
+/* transport: the control deck, set off from the clock */
+#warp {
+  border-left: 1px solid var(--ob-line); margin-left: 5px; padding-left: 13px; gap: 9px;
+}
+#warpLabel { color: #9fb2d8; font-variant-numeric: tabular-nums; }
+#pauseBtn { width: 30px !important; padding: 0 !important; font-size: 13px; }
+/* pause-at-events is a normal dropdown toggle now — it inherits .bmItem.bmToggle, no sub-item styling */
+/* the action groups read as groups: consistent hairline dividers */
+.tgrp { border-left-color: var(--ob-line); padding: 0 11px; }
+
+/* ---- quick-save: a tiny naming bar + a confirmation toast ---- */
+#savePrompt {
+  position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
+  z-index: 40; display: flex; align-items: center; gap: 9px;
+  padding: 9px 11px; border-radius: 7px;
+  background: linear-gradient(162deg, rgba(15, 19, 36, 0.96), rgba(8, 11, 22, 0.98));
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(201, 160, 90, 0.4);
+}
+#savePrompt.hidden { display: none; }
+#savePrompt .spLabel { color: var(--ob-faint); font-size: 11px; letter-spacing: 0.03em; white-space: nowrap; }
+
+/* ---- locked realism, editor mode: a single quiet line, sibling to the hint line — a mode
+   you're in, not a dialog. No box, no glow. The "leave & seal" is the only live word. ---- */
+#buildBanner { /* just under the topbar, so "paused" and "editor mode" read as one thought */
+  position: fixed; top: 58px; left: 0; right: 0; z-index: 40;
+  text-align: center; font-size: 11px; color: #6c7899; letter-spacing: 0.02em;
+  pointer-events: none; cursor: help;
+}
+#buildBanner.hidden { display: none; }
+#buildBanner .bbText { pointer-events: auto; }
+#buildBanner button { /* a link-word, not a chip */
+  pointer-events: auto; background: none; border: none; box-shadow: none; text-shadow: none;
+  padding: 0 1px; margin: 0; font: inherit; font-size: 11px; letter-spacing: inherit;
+  color: #ffd27d; opacity: 0.85; cursor: pointer; border-bottom: 1px dotted rgba(255, 210, 125, 0.45); border-radius: 0;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#buildBanner button:hover { opacity: 1; background: none; box-shadow: none; border-bottom-color: #ffd27d; }
+#bbConfirm { pointer-events: auto; color: #ffe9c2; }
+#bbConfirm.hidden, #bbSeal.hidden { display: none; }
+#savePromptInput {
+  width: 190px; color: #eaeefb; font: inherit; font-size: 12.5px;
+  background: rgba(4, 5, 12, 0.6); border: none; border-radius: 5px; padding: 5px 9px; outline: none;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(130, 145, 190, 0.16);
+}
+#savePromptInput:focus { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 210, 125, 0.55); }
+#toast { /* the same glass chip as every button — frost, specular top edge, soft radius */
+  position: fixed; top: 58px; left: 50%; z-index: 45;
+  padding: 7px 15px; border-radius: 10px;
+  background-color: rgba(24, 30, 52, 0.28);
+  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.09));
+  backdrop-filter: blur(11px) saturate(1.7); -webkit-backdrop-filter: blur(11px) saturate(1.7);
+  color: #eef2fb; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  font-size: 11.5px; letter-spacing: 0.04em;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1), 0 2px 7px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.15);
+  opacity: 0; transform: translateX(-50%) translateY(-6px);
+  transition: opacity 0.3s ease, transform 0.3s ease; pointer-events: none;
+}
+#toast.hidden { display: none; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ---- the ☰ menu: low-frequency actions, tucked out of the topbar ---- */
+#editMenu, #optionsMenu {
+  position: absolute; top: 46px; left: 0; z-index: 200; /* above the profile panel on the right */
+  min-width: 172px; display: flex; flex-direction: column; padding: 5px;
+  border-radius: 7px;
+  background: linear-gradient(162deg, rgba(18, 23, 42, 0.60), rgba(9, 12, 26, 0.66));
+  backdrop-filter: blur(22px) saturate(1.8);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(201, 160, 90, 0.35);
+}
+#editMenu.hidden, #optionsMenu.hidden { display: none; }
+.bmToggle { justify-content: flex-start; }
+.bmToggle input { accent-color: #ffd27d; margin: 0 2px 0 0; cursor: pointer; }
+
+/* in-profile science graph (temperature-over-time) — honest data instead of log spam */
+.sciGraph { width: 100%; height: 72px; display: block; margin: 8px 0 2px; }
+#climGraph { height: 84px; } /* temperature is the headline instrument — a touch taller */
+.graphCap { font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #6c7899; text-align: center; margin-bottom: 6px; }
+.bmItem, .bmItem:hover {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 8px 11px; text-align: left; font-size: 12px; color: #dfe6f5; font-family: inherit;
+  background: none; background-image: none; border: none; border-radius: 5px;
+  box-shadow: none; text-shadow: none; transform: none; cursor: pointer; letter-spacing: 0.01em;
+}
+.bmItem:hover { background: rgba(255, 210, 125, 0.10); color: #ffe9c2; }
+.bmSep { height: 1px; margin: 4px 8px; background: var(--ob-line); }
+
+/* repeated-event counter in the log */
+.logline .lx { color: #6c7899; font-size: 0.9em; }
