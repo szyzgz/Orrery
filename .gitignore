@@ -1,0 +1,7 @@
+# private working notes — never published
+WISHLIST.md
+design-kit/
+
+# OS / editor noise
+.DS_Store
+node_modules/
