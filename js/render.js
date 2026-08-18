@@ -1047,18 +1047,83 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       const cullR = (ORR.isStellar(b.kind) ? pr * 9 : pr) + 80;
       if (px < -cullR || px > W + cullR || py < -cullR || py > H + cullR) continue;
 
-      // rings (Saturn's, or freshly shredded moons)
+      // rings (Saturn's, or freshly shredded moons) — seen from ABOVE the ecliptic, so face-on:
+      // a real annulus with real structure, not a flat donut. Concentric bands with the classic
+      // divisions, translucent so stars show through the thin parts, and the planet's own shadow
+      // cast across the far side (the sun lights one side; the rings behind the globe sit in its
+      // shadow cone — the same geometry as every other eclipse here).
       if (b.rings) {
         for (const rg of b.rings) {
-          const R0 = Math.max(rg.r0 * cam.scale, pr + 2), R1 = Math.max(rg.r1 * cam.scale, R0 + 2);
-          ctx.beginPath();
-          ctx.arc(px, py, (R0 + R1) / 2, 0, 7);
-          ctx.strokeStyle = rg.color;
-          ctx.globalAlpha = rg.alpha ?? 0.3;
-          ctx.lineWidth = R1 - R0;
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-          ctx.lineWidth = 1;
+          // ring radii in units of the planet's DRAWN radius (the size floor may inflate the disc
+          // past its true pixel size; the rings must inflate with it or they collapse into the limb)
+          const k = pr / Math.max(sys.R[i] * cam.scale, 1e-9); // drawn-px per true-px (≥1)
+          const R0 = Math.max(rg.r0 * cam.scale * k, pr + 2), R1 = Math.max(rg.r1 * cam.scale * k, R0 + 2);
+          const span = R1 - R0;
+          const col = rg.color && rg.color[0] === '#' ? rg.color : '#c9bfa8';
+          const A = rg.alpha ?? 0.35;
+          if (span < 3) { // too thin to structure — one soft band
+            ctx.beginPath(); ctx.arc(px, py, (R0 + R1) / 2, 0, 7);
+            ctx.strokeStyle = col; ctx.globalAlpha = A; ctx.lineWidth = span; ctx.stroke();
+            ctx.globalAlpha = 1; ctx.lineWidth = 1;
+          } else {
+            // band structure as fractions of the span (Saturn-like: faint C, bright B, the dark
+            // Cassini gap, the A ring with the thin Encke gap, a faint edge). Random debris rings
+            // from a shredded moon get the same shape — it's what tidal spreading produces.
+            const bands = [
+              [0.00, 0.27, 0.35], // C ring: faint
+              [0.27, 0.62, 1.00], // B ring: brightest, densest
+              [0.62, 0.68, 0.06], // Cassini Division: nearly clear
+              [0.68, 0.92, 0.72], // A ring
+              [0.92, 0.94, 0.10], // Encke gap
+              [0.94, 0.97, 0.60], // outer A
+              [0.97, 1.00, 0.18], // faint edge
+            ];
+            // fine ringlets: subtle radial texture across each band
+            for (const [f0, f1, dens] of bands) {
+              const r0b = R0 + f0 * span, r1b = R0 + f1 * span, w = r1b - r0b;
+              if (w < 0.6) continue;
+              const nSub = Math.max(1, Math.min(14, Math.round(w / 2.2)));
+              for (let k = 0; k < nSub; k++) {
+                const rr = r0b + (k + 0.5) * w / nSub;
+                // ringlet contrast: a gentle deterministic ripple so bands aren't flat paint
+                const ripple = 0.8 + 0.2 * Math.sin(rr * 0.9 + k * 1.7);
+                ctx.beginPath(); ctx.arc(px, py, rr, 0, 7);
+                ctx.strokeStyle = col; ctx.globalAlpha = A * dens * ripple * 1.35; ctx.lineWidth = w / nSub + 0.4;
+                ctx.stroke();
+              }
+            }
+            ctx.globalAlpha = 1; ctx.lineWidth = 1;
+            // the planet's shadow across the rings: the far side from the star is in the globe's
+            // shadow cone. Draw a dark wedge behind the planet, width = the disc, along the
+            // anti-sunward direction, fading with distance.
+            const st = sys.brightestStarFor ? sys.brightestStarFor(i) : -1;
+            if (st >= 0 && st !== i) {
+              const so = sys.meta[st]._pairOff;
+              const dxs = sys.x[i] - sys.x[st] - (so ? so.x : 0), dys = sys.y[i] - sys.y[st] - (so ? so.y : 0);
+              const ang = Math.atan2(-dys, dxs); // screen-space direction AWAY from the star (y flipped)
+              ctx.save();
+              ctx.translate(px, py); ctx.rotate(ang);
+              // clip to the ring annulus so the shadow only darkens ring material
+              // (exact 2π here — an overshoot like the usual '7' would leave a stray chord and turn the annulus into a wedge)
+              ctx.beginPath(); ctx.arc(0, 0, R1, 0, Math.PI * 2); ctx.arc(0, 0, R0, 0, Math.PI * 2, true); ctx.clip();
+              // the shadow is the globe's silhouette swept away from the star: a band as wide as the
+              // disc, starting AT the limb. ONE shape, its edges softened by a gradient ACROSS the band
+              // (dark core → clear at the sides — the penumbra, since the sun is a disc not a point),
+              // and fading slightly with distance along it. No nested strips, no stacked edges.
+              const half = pr * 1.04;
+              const across = ctx.createLinearGradient(0, -half, 0, half);
+              across.addColorStop(0.00, 'rgba(4,5,12,0)');
+              across.addColorStop(0.16, 'rgba(4,5,12,0.62)');
+              across.addColorStop(0.50, 'rgba(4,5,12,0.80)');
+              across.addColorStop(0.84, 'rgba(4,5,12,0.62)');
+              across.addColorStop(1.00, 'rgba(4,5,12,0)');
+              ctx.fillStyle = across;
+              ctx.beginPath();
+              ctx.moveTo(0, -half); ctx.lineTo(R1 + 2, -half * 0.94); ctx.lineTo(R1 + 2, half * 0.94); ctx.lineTo(0, half); ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            }
+          }
         }
       }
 
