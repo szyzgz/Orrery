@@ -805,7 +805,13 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
   const faceCache = new Map(); // body id -> { cv, key }
   function faceFor(sys, i, prPx, phase) {
     const b = sys.meta[i];
-    const size = Math.min(640, Math.ceil(prPx * 2 * 1.24 + 8));           // device px; ×1.24 leaves room for the halo (R·1.16) so it never clips square
+    // device px; ×1.24 leaves room for the halo (R·1.16). Capped so an extreme zoom doesn't ask for a
+    // giant per-pixel shader pass — past the cap the face is rendered at cap size and SCALED UP on
+    // blit (procedural detail scales gracefully). The rendered radius must shrink with the cap too,
+    // or the sphere is drawn larger than its canvas and comes out cropped square.
+    const wantSize = Math.ceil(prPx * 2 * 1.24 + 8);
+    const size = Math.min(640, wantSize);
+    const rDraw = prPx * (size / wantSize);                                // radius INSIDE the (possibly capped) canvas
     const phB = Math.round((phase || 0) / (2 * Math.PI) * 96);            // 96 spin buckets per turn
     const key = [size, phB, b.color, b.waterState, (b.iceFrac || 0).toFixed(2), (b.water || 0).toFixed(2),
       ((b.atmo || 0) + (b.co2 || 0)).toFixed(2), b.atmoType, Math.round(sys.tempOf(i) / 8), b.life || '',
@@ -815,7 +821,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     let e = faceCache.get(b.id);
     if (!e) { e = { cv: document.createElement('canvas'), key: null }; faceCache.set(b.id, e); }
     if (e.key !== key) {
-      ORR.drawPortrait(sys, i, e.cv, phase || 0, { face: true, size, R: prPx });
+      ORR.drawPortrait(sys, i, e.cv, phase || 0, { face: true, size, R: rDraw });
       e.key = key;
     }
     return e.cv;
@@ -1195,7 +1201,9 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       if (useFace) {
         const spin = (ORR.spinPhaseFor ? ORR.spinPhaseFor(b.id) : 0);
         const fcv = faceFor(sys, i, pr * dpr, spin);
-        const half = fcv.width / 2 / dpr; // the face square is in device px; draw it in CSS px
+        // the face square is device px; blit at the TRUE on-screen extent (the canvas may be capped and
+        // rendered smaller — drawImage scales it back up, so a huge zoom stays round, never cropped)
+        const half = (pr * dpr * 1.24 + 4) / dpr; // CSS px: exactly wantSize/2 (= prPx·1.24 + 4 device px) ÷ dpr
         ctx.drawImage(fcv, px - half, py - half, half * 2, half * 2);
       } else {
         const g2 = ctx.createRadialGradient(px - pr * 0.3, py - pr * 0.3, pr * 0.1, px, py, pr);
