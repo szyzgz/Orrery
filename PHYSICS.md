@@ -21,7 +21,7 @@ Legend: ● real physics, computed · ◐ real physics, rule-based approximation
   instead of colliding. This is where ring systems come from; sungrazing comets meet it too.
 - ● **Hill spheres, emergently**: a planet only holds moons within ~⅓–½ of its Hill radius
   (a·∛(m/3M★)) — not enforced by a rule; the n-body dynamics simply destroys transgressing moons
-  (the designer warns at 0.45·R_H because we learned this the hard way, four Loams deep).
+  (the designer warns at 0.45·R_H, where test moons placed farther out were repeatedly lost).
 - ● **Hyperwarp** (≥1000 yr/s): tightly-bound moons and the belt switch onto *exact analytic two-body
   orbits* (Kepler propagation), freeing the integrator to take planet-sized steps — ~50× speedup.
   Their mutual perturbations pause (announced honestly); everything rejoins full n-body when you slow down.
@@ -33,16 +33,16 @@ Legend: ● real physics, computed · ◐ real physics, rule-based approximation
   Jan 1, 2000. Halley's comet returns in 2061, on schedule.
 - ● **General relativity, first post-Newtonian order**: near a star, spacetime curvature bends orbits
   beyond Newton — the extra acceleration (GM/c²r³)·[(4GM/r − v²)r̂ + 4(r̂·v)v] makes perihelia precess.
-  Verified against Einstein himself: our Mercury precesses at a measured **43.1″/century** vs the famous
+  Verified against the classic test of general relativity: Mercury precesses at a measured **43.1″/century** vs the famous
   43.0 that Le Verrier couldn't explain (he blamed a hidden planet, "Vulcan"; there was no planet — space
   itself was bending). Applied to star–body pairs within 5 AU·√m★, where it matters.
 - ● **Interstellar visitors** ('Oumuamua and kin): every few centuries something falls in from another
   star's family on a hyperbolic path (e > 1 — it was NEVER bound), rounds the sun, and leaves forever.
   Discovered like the real one was: announced only when it crosses ~5 AU, sometimes after its perihelion
-  has already happened. Not a god-act — even vowed (locked) systems receive visitors; nature does this.
+  has already happened. Not a user edit — even locked systems receive visitors, because nature sends them.
 - ● **The conservation ledger** (bodies pane, bottom line): live relative drift of total energy and
   angular momentum — what nature conserves exactly, the integrator conserves almost, and the 'almost'
-  is displayed rather than hidden. Collisions and god-acts legitimately change the totals, so the
+  is displayed rather than hidden. Collisions and user edits legitimately change the totals, so the
   ledger rebases after each event and shows drift *since*.
 - ● **Seeded dice**: every physically random draw (planet births, ghost nudges, visitor arrivals) goes
   through one seedable generator, so the test suite replays the exact same universe every run —
@@ -77,7 +77,7 @@ Legend: ● real physics, computed · ◐ real physics, rule-based approximation
   envelope loosens every orbit in the system); at 8 M☉+ → **supernova**: a 1.4 M☉ neutron star remains,
   the lost mass unbinds surviving planets, and the blast sears every atmosphere, ocean, and biosphere.
 
-## 2b. The Jupiter Squeezer (the project's origin story, made honest)
+## 2b. The Jupiter Squeezer
 
 - ● **Compression**: any world can be squeezed below (or relaxed above) its natural radius
   (0.05–1.5×). Density, surface gravity, escape velocity and gas retention all follow from the
@@ -89,10 +89,9 @@ Legend: ● real physics, computed · ◐ real physics, rule-based approximation
   moons (Io: ~×376 flux at full squeeze). Release the squeeze and the core cools and goes dark.
 - ○ **Finite fuel**: the deuterium inventory burns down over ~30,000 squeezed years — compressed
   (time-compressed like everything else here), and once spent, no squeezing ever relights it.
-- Honesty note: real degenerate-matter physics would resist this crushing mightily; the Squeezer
-  assumes an unexplained external press. It exists because the whole project began with the
-  question "could we make Jupiter a star?" — and the honest answer is: briefly, with a big
-  enough vise, at his moons' expense.
+- Honesty note: real degenerate-matter physics would strongly resist this compression; the
+  Squeezer assumes an unexplained external pressure. It answers the question "could Jupiter
+  become a star?" — briefly, under enough compression, and at the cost of his moons' climates.
 
 ## 3. Temperature & climate (rocky worlds)
 
@@ -108,7 +107,7 @@ Legend: ● real physics, computed · ◐ real physics, rule-based approximation
   ~0.15 yr per bar, liquid oceans add up to ~8 yr. Eccentric seasons therefore wobble airless worlds
   hard (real: Mars's insolation swings ~±20% per lap) while ocean worlds coast through them
   (tested: same orbit, dry rock swings ~69 °C, ocean world ~7 °C). Direct edits re-appraise
-  instantly — god-acts happen outside time.
+  instantly — user edits happen outside simulated time.
 
 Surface temperature is solved **self-consistently** — a damped iteration, because the ingredients feed back
 on each other. The runaway states are *found by the solver*, not scripted.
@@ -140,8 +139,8 @@ on each other. The runaway states are *found by the solver*, not scripted.
   (timescale 2,000·2^((15−T)/10) yr — faster when hot).
 - ● **Consequences**: frozen worlds can't weather → CO₂ banks under the ice until the greenhouse cracks
   the snowball open (the real escape). Worlds that lose their water lose the inhale forever → volcanism
-  buries them under a crushing CO₂ sky — the sim grows its own Venuses. Small worlds: stagnant crust,
-  no thermostat (hello, Mars).
+  buries them under a crushing CO₂ sky — Venus-like worlds emerge on their own. Small worlds:
+  stagnant crust, no thermostat (as on Mars).
 
 ## 5. Atmospheres — earned, not chosen
 
@@ -173,9 +172,9 @@ on each other. The runaway states are *found by the solver*, not scripted.
   decades–centuries, and TRAPPIST-1 worlds are re-locked almost immediately. Day length is now EARNED:
   give a close-in world a custom day and watch the tides grind it back. A retrograde spinner brakes
   through an enormous stalled day (the sim caps it at ten million hours) before spinning up prograde —
-  Venus's far future. Emergent cruelty: as a world despins past a ~200 h day it loses its dynamo
-  (§ below), the magnetic shield dies, and the star begins stripping its air. Locking doesn't just
-  change the scenery — it disarms the world.
+  Venus's far future. An emergent consequence: as a world despins past a ~200 h day it loses its
+  dynamo (§ below), the magnetic shield fails, and the stellar wind begins stripping its air.
+  Tidal locking changes more than the day length — it removes the world's protection.
 - ◐ **Obliquity chaos** (Laskar): a rocky planet's tilt random-walks ~12° per √Myr — *unless* a large moon
   (≥0.5% of its mass, nearby) anchors it. Earth's Moon is a load-bearing moon. Mars wanders. Delete the
   Moon and wait.
@@ -210,7 +209,7 @@ icy tidally-heated worlds (Europa's real story) and "dead world" for anything wi
   microbes rose under a CO₂ sky).
 - ~250k calm years → **photosynthesis**, which *oxygenates the atmosphere* — the only way to a breathable
   sky that lasts. Planets visibly turn green.
-- Ruin the climate long enough and the log will tell you what you ended.
+- If the climate turns hostile for long enough, life dies out, and the log records it.
 
 ## 10. Planet formation (the hatchery)
 
@@ -222,7 +221,7 @@ icy tidally-heated worlds (Europa's real story) and "dead world" for anything wi
 - ● **Ice delivery**: icy crumbs carry water; outer embryos form waterlogged, inner ones dry — the actual
   reason Earth is rocky and dry-ish.
 - ◐ **Core accretion**: reach ~8 M⊕ *while the gas disk lasts* (80k yr ○) and the embryo drinks gas,
-  ballooning toward gianthood. Jupiter's biography is "grew fast enough."
+  ballooning toward gianthood — which is why a giant must form early, before the gas is gone.
 - ◐ **The giant-impact era**: when the gas blows away, drag ends and the leftover rubble *stirs* the
   young planets until orbits cross — collisions, debris moons (free-range Theias), ejections.
 - ● **Planethood, earned live**: every embryo starts a dwarf planet wading in rubble and is promoted by
@@ -287,14 +286,14 @@ Everything in this section is *derived from state already in the simulation*; no
 
 - GR for star–star pairs (the correction below is the light-partner approximation; binary pulsar
   timing is a different simulator), gravitational lensing, and relativity on Kepler rails (at extreme
-  warp, bodies ride analytic orbits and Einstein naps)
+  warp, bodies ride analytic orbits and the GR correction is not applied)
 - Weather, clouds, oceans as fluids; atmospheric circulation beyond one redistribution number
 - Dust-phase disk evolution (formation starts at the planetesimal stage)
 - Moon–moon resonances *during hyperwarp* (they pause on their Kepler rails; announced in-app)
 - Mutual tidal locking (Pluto–Charon face each other; we model Charon's side only)
 - While a binary rides pair rails, lesser bodies' tiny tugs on the pair pause (same honest trade
   moons make) — the pair's own pull on everything stays real
-- Galaxy-scale anything — different simulator, different decade
+- Galaxy-scale dynamics (out of scope for a planetary-system simulator)
 - Eclipse shadows carry no atmospheric refraction or limb darkening; penumbra is the plain overlap fraction
 - Impact winters, aurorae, starspots and flares are stylized renderings of derived quantities — not
   radiative transfer, not a stellar dynamo model. Flare *rates* are plausibility-tuned; flare *timing*
