@@ -1927,7 +1927,13 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       for (let k = 0; k < n; k++) {
         if (k === i || k === j || m[k] < 0.05 * m[j]) continue;
         const djk2 = (x[k] - x[j]) ** 2 + (y[k] - y[j]) ** 2 + (z[k] - z[j]) ** 2;
-        if (djk2 < 0.2 * dij2) { // companion within ~0.45 of my distance: a tight pair
+        const dik2 = (x[i] - x[k]) ** 2 + (y[i] - y[k]) ** 2 + (z[i] - z[k]) ** 2;
+        // companion within ~0.45 of my distance to the FARTHER of the two: a tight pair.
+        // Measured against the nearer star alone, the pair test failed whenever the planet
+        // swung close to the small sun while the binary stood wide — a one-star orbit, a
+        // false e ~0.9, and a false "destabilizing" warning. Symmetric now; a far companion
+        // (the Sun, seen from the Moon) still sits at ~the same distance as I do, so never pairs.
+        if (djk2 < 0.2 * Math.max(dij2, dik2)) {
           M += m[k];
           cx += x[k] * m[k]; cy += y[k] * m[k]; cz += z[k] * m[k];
           cvx += vx[k] * m[k]; cvy += vy[k] * m[k]; cvz += vz[k] * m[k];

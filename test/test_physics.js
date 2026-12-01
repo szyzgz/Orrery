@@ -587,8 +587,19 @@ check('Io still bound to Jupiter after 8 yr', sys.meta[ioEl2.attractor].name ===
   check('a cold gas world', s.meta[ip].kind === 'gas giant' && s.tempOf(ip) < -15, `${s.meta[ip].kind}, ${s.tempOf(ip).toFixed(0)} °C`);
   // stability: 30 years of honest n-body — bound, and the binary's rotating
   // pull FORCES an eccentricity wobble (real circumbinary physics, unprogrammed)
-  let eMax = 0;
-  for (let k = 0; k < 200000; k++) { s.step(1.5e-4); if (k % 5000 === 0) eMax = Math.max(eMax, s.orbitOf(ix('Kepler-16 b')).e); }
+  let eMax = 0, lostPair = 0, worstE = 0;
+  for (let k = 0; k < 200000; k++) {
+    s.step(1.5e-4);
+    if (k % 50 === 0) { // fine sampling (~2.7 d): a brief dropout must not hide between samples
+      const el = s.orbitOf(ip);
+      if (el.pair < 0) { lostPair++; worstE = Math.max(worstE, el.e); }
+      if (k % 5000 === 0) eMax = Math.max(eMax, el.e);
+    }
+  }
+  // the planet must be seen as circling BOTH suns at every phase — including when it swings
+  // nearest the small star while the binary is wide apart (an early pair test dropped A there,
+  // read a one-star e ~0.9, and raised a false "destabilizing" warning in the first months)
+  check('circumbinary pairing holds at every phase', lostPair === 0, lostPair ? `${lostPair} samples lost the pair, e up to ${worstE.toFixed(2)}` : '4000 samples over 30 yr');
   const el2 = s.orbitOf(ix('Kepler-16 b'));
   check('circumbinary orbit survives 30 yr of n-body', el2.bound && Math.abs(el2.a - 0.7048) / 0.7048 < 0.02, `a=${el2.a.toFixed(4)}`);
   check('binary forces an eccentricity wobble (emergent)', eMax > 0.02 && eMax < 0.15, `e max ${eMax.toFixed(3)} (literature: forced e ~0.03-0.06)`);
