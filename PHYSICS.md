@@ -235,6 +235,20 @@ clouds (Venus) · snowballs · lava glow (≥600 °C) · temperature-banded gian
 airless crater-gray. Polar caps render at the actual tilted poles; rings, comet tails, and spectral star
 colors follow the physics.
 
+- ◐ **Planetary rings, at measured radii** — all four giants carry their real ring systems:
+  Saturn's D, C and B rings, the Cassini Division (117,580–122,170 km), the A ring with the Encke
+  Gap, and the narrow F ring; Jupiter's faint dusty halo, main ring and gossamer rings; Uranus's ten
+  narrow, charcoal-dark rings (6, 5, 4, α, β, η, γ, δ, λ, ε — the ε ring at 51,149 km brightest);
+  Neptune's faint dusty Galle, Le Verrier, Lassell, Arago and Adams rings. Rings lie in the planet's
+  equatorial plane, so from above the ecliptic each projects to an ellipse squashed by |cos tilt|:
+  Saturn's (26.7°) look nearly round, Uranus's (97.8°) stand as a narrow ellipse across the planet,
+  and the near half passes in front of the globe. The planet's shadow falls across the far side.
+  Brightness is compressed: Saturn's main rings are roughly a million times more opaque than
+  Jupiter's, which at true contrast would be invisible, so the faint systems are drawn at the edge
+  of visibility, in the right order. Not modeled: the clumpy arcs in Neptune's Adams ring, spokes,
+  and ring particles' orbital motion (invisible in a uniform ring). Rings made by the Roche limit
+  (§1) use a generic profile.
+
 ## 12. Shadows, scars, glows — hidden physics made visible
 
 Everything in this section is *derived from state already in the simulation*; nothing is drawn on.

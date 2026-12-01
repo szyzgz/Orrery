@@ -36,6 +36,59 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
   ORR.isStar = k => ORR.STAR_KINDS.has(k);
   ORR.isStellar = k => ORR.isStar(k) || k === 'brown dwarf';
 
+  // ---- planetary rings, from measured radii (km from the planet's center) ----
+  // Each ring system is one entry spanning its full extent; `bands` gives the structure inside it
+  // as [inner, outer, relative brightness]. Brightness is COMPRESSED across systems: Saturn's main
+  // rings are ~10^6 times more opaque than Jupiter's dust, which at true contrast could not be
+  // seen at all — so the faint systems are drawn at the edge of visibility instead, in order.
+  const KM = 1 / 1.495978707e8; // km → AU
+  const ringSystem = (km0, km1, opts, bands) => ({
+    r0: km0 * KM, r1: km1 * KM, ...opts,
+    bands: bands.map(([a, b, d]) => [a * KM, b * KM, d]),
+  });
+  const narrow = (center, width, dens) => [center - width / 2, center + width / 2, dens];
+  ORR.RINGS = {
+    // Saturn (Cassini mission radii): water ice, bright
+    saturn: ringSystem(66900, 140400, { color: '#e8d5a0', alpha: 0.35, made: 'ice' }, [
+      [66900, 74510, 0.04],   // D ring: barely there
+      [74658, 92000, 0.30],   // C ring
+      [92000, 117580, 1.00],  // B ring: densest
+      [117580, 122170, 0.07], // Cassini Division
+      [122170, 133423, 0.75], // A ring
+      [133423, 133743, 0.05], // Encke Gap (Pan's lane)
+      [133743, 136775, 0.65], // outer A ring
+      narrow(140180, 120, 0.45), // F ring, shepherded by Prometheus and Pandora
+    ]),
+    // Jupiter (Voyager/Galileo): reddish dust knocked off small inner moons, extremely faint
+    jupiter: ringSystem(92000, 226000, { color: '#a3896b', alpha: 0.06, made: 'dust' }, [
+      [92000, 122500, 0.25],  // halo
+      [122500, 129000, 1.00], // main ring
+      [129000, 182000, 0.20], // Amalthea gossamer ring
+      [182000, 226000, 0.10], // Thebe gossamer ring
+    ]),
+    // Uranus (stellar occultations 1977, Voyager 2): narrow rings of charcoal-dark material
+    uranus: ringSystem(41700, 51300, { color: '#aaa7a2', alpha: 0.45, made: 'dark ice' }, [
+      narrow(41837, 2, 0.4),  // ring 6
+      narrow(42234, 2, 0.4),  // ring 5
+      narrow(42571, 2, 0.4),  // ring 4
+      narrow(44718, 7, 0.6),  // α
+      narrow(45661, 8, 0.6),  // β
+      narrow(47176, 2, 0.4),  // η
+      narrow(47627, 3, 0.45), // γ
+      narrow(48300, 6, 0.55), // δ
+      narrow(50023, 2, 0.35), // λ
+      narrow(51149, 58, 1.00), // ε: the widest and brightest (20–96 km)
+    ]),
+    // Neptune (Voyager 2): faint, dark, dusty; the Adams ring holds the famous clumpy arcs
+    neptune: ringSystem(40900, 63000, { color: '#8c7466', alpha: 0.12, made: 'dust' }, [
+      [40900, 42900, 0.25],    // Galle: broad, faint
+      narrow(53200, 113, 0.6), // Le Verrier
+      [53300, 57100, 0.12],    // Lassell: a faint sheet
+      narrow(57200, 100, 0.3), // Arago
+      narrow(62932, 35, 0.7),  // Adams (its arcs are not modeled)
+    ]),
+  };
+
   // Keplerian elements at J2000 (JPL approximate elements).
   // a: AU, e: eccentricity, i: inclination deg, L: mean longitude deg,
   // peri: longitude of perihelion deg, node: longitude of ascending node deg.
@@ -52,7 +105,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       el: { a: 0.0025696, e: 0.0549, i: 5.145, L: 218.316, peri: 83.353, node: 125.045 } },
     { name: 'Mars', lore: "There were rivers here once — the dry valleys still trace them. When its magnetic field died, the solar wind stripped its air away, and the water followed. It has the tallest volcano in the solar system.", rot: 24.62, atmoType: 'CO2', atmo: 0.0003, co2: 0.0057, tilt: 25.19, az: 251, water: 0.06, kind: 'planet', m: 3.2271e-7, r: 2.2660e-5, color: '#d96a45',
       el: { a: 1.52366231, e: 0.09341233, i: 1.85061, L: 355.45332, peri: 336.04084, node: 49.57854 } },
-    { name: 'Jupiter', atmoType: 'H2He', lore: "The firstborn, grown fat on the young disk's gas before it blew away. It has flung comets, shepherded asteroids, and hosted a storm larger than Earth for at least two centuries.", rot: 9.93, tilt: 3.13, az: 20, kind: 'planet', m: 9.5479e-4, r: 4.6732e-4, color: '#d9a066',
+    { name: 'Jupiter', atmoType: 'H2He', lore: "The firstborn, grown fat on the young disk's gas before it blew away. It has flung comets, shepherded asteroids, and hosted a storm larger than Earth for at least two centuries.", rot: 9.93, rings: [ORR.RINGS.jupiter], tilt: 3.13, az: 20, kind: 'planet', m: 9.5479e-4, r: 4.6732e-4, color: '#d9a066',
       el: { a: 5.20336301, e: 0.04839266, i: 1.30530, L: 34.40438, peri: 14.75385, node: 100.55615 } },
     { name: 'Io', lore: "The most volcanic world known — kneaded relentlessly by Jupiter's tides until its interior melts. Its surface is younger than almost anything else in the solar system; it repaves itself constantly.", rot: 42.5, kind: 'moon', parent: 'Jupiter', m: 4.49e-8, r: 1.218e-5, color: '#d8c85a',
       el: { a: 0.002819, e: 0.0041, i: 2.2, L: 100, peri: 50, node: 40 } },
@@ -62,13 +115,13 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       el: { a: 0.007155, e: 0.0013, i: 2.1, L: 10, peri: 200, node: 40 } },
     { name: 'Callisto', lore: "The most heavily cratered world known. Nothing has resurfaced it in four billion years; it is a museum of every impact it ever suffered.", water: 0.5, rot: 400.5, kind: 'moon', parent: 'Jupiter', m: 5.41e-8, r: 1.611e-5, color: '#7d746a',
       el: { a: 0.012585, e: 0.0074, i: 2.2, L: 300, peri: 80, node: 40 } },
-    { name: 'Saturn', atmoType: 'H2He', lore: "Lighter than water, crowned by rings that may be shockingly young — perhaps a moon or comet shredded within the last few hundred million years. The dinosaurs may have missed them.", rot: 10.66, rings: [{ r0: 4.5e-4, r1: 9.4e-4, color: '#e8d5a0', alpha: 0.35, made: 'ice' }], tilt: 26.73, az: 45, kind: 'planet', m: 2.8586e-4, r: 3.8925e-4, color: '#e8d5a0',
+    { name: 'Saturn', atmoType: 'H2He', lore: "Lighter than water, crowned by rings that may be shockingly young — perhaps a moon or comet shredded within the last few hundred million years. The dinosaurs may have missed them.", rot: 10.66, rings: [ORR.RINGS.saturn], tilt: 26.73, az: 45, kind: 'planet', m: 2.8586e-4, r: 3.8925e-4, color: '#e8d5a0',
       el: { a: 9.53707032, e: 0.05415060, i: 2.48446, L: 49.94432, peri: 92.43194, node: 113.71504 } },
     { name: 'Titan', lore: "Under the orange smog: methane rain, rivers, and cold hydrocarbon seas — the only other world with standing liquid on its surface. Its air is thicker than Earth's.", atmoType: 'CH4', atmo: 1.5, water: 0.5, rot: 382.7, kind: 'moon', parent: 'Saturn', m: 6.76e-8, r: 1.721e-5, color: '#d8a54a',
       el: { a: 0.008168, e: 0.0288, i: 27.7, L: 150, peri: 170, node: 169 } },
-    { name: 'Uranus', atmoType: 'H2He', lore: "Something enormous struck it long ago and knocked it fully on its side. Each pole now takes a 42-year turn facing the Sun.", rot: -17.24, tilt: 97.77, az: 170, kind: 'planet', m: 4.3662e-5, r: 1.6954e-4, color: '#9fd8de',
+    { name: 'Uranus', atmoType: 'H2He', lore: "Something enormous struck it long ago and knocked it fully on its side. Each pole now takes a 42-year turn facing the Sun.", rot: -17.24, rings: [ORR.RINGS.uranus], tilt: 97.77, az: 170, kind: 'planet', m: 4.3662e-5, r: 1.6954e-4, color: '#9fd8de',
       el: { a: 19.19126393, e: 0.04716771, i: 0.76986, L: 313.23218, peri: 170.96424, node: 74.22988 } },
-    { name: 'Neptune', atmoType: 'H2He', lore: "Discovered by mathematics before telescopes — predicted from the wobbles it caused in Uranus's orbit. Its winds are the fastest in the solar system.", rot: 16.11, tilt: 28.32, az: 200, kind: 'planet', m: 5.1514e-5, r: 1.6459e-4, color: '#6081e8',
+    { name: 'Neptune', atmoType: 'H2He', lore: "Discovered by mathematics before telescopes — predicted from the wobbles it caused in Uranus's orbit. Its winds are the fastest in the solar system.", rot: 16.11, rings: [ORR.RINGS.neptune], tilt: 28.32, az: 200, kind: 'planet', m: 5.1514e-5, r: 1.6459e-4, color: '#6081e8',
       el: { a: 30.06896348, e: 0.00858587, i: 1.76917, L: 304.88003, peri: 44.97135, node: 131.72169 } },
     { name: 'Triton', lore: "It orbits backwards — a captured world from the Kuiper belt, not a native. The capture is slowly failing: one distant day it will spiral in and be shredded into a ring.", water: 0.6, rot: 141.0, kind: 'moon', parent: 'Neptune', m: 1.08e-8, r: 9.047e-6, color: '#d8c0b8',
       el: { a: 0.002371, e: 0.00002, i: 157, L: 60, peri: 0, node: 178 } }, // retrograde!

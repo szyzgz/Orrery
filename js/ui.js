@@ -471,7 +471,8 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     sys.rebuild();
     ORR.app.sys = sys;
     ui.selectedId = null; ui.hoverId = null; ui.spawnCount = 0;
-    ORR.cam.followId = null; ORR.cam.cx = 0; ORR.cam.cy = 0;
+    // a fresh start opens on the fresh view, not wherever the last system was zoomed to
+    ORR.cam.followId = null; ORR.cam.tw = null; ORR.cam.cx = 0; ORR.cam.cy = 0; ORR.cam.scale = ORR.startScale();
     $('log').innerHTML = '';
     addLogLine(0, 'info', 'A fresh star and an empty sky. Build something.');
     syncPanel();
@@ -974,7 +975,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     ORR.app.sys = ORR.createBinaryDisk();
     ORR.app.sysName = 'twin nursery';
     ui.selectedId = null; ui.hoverId = null; ui.spawnCount = 0;
-    ORR.cam.followId = null; ORR.cam.cx = 0; ORR.cam.cy = 0;
+    ORR.cam.followId = null; ORR.cam.tw = null; ORR.cam.cx = 0; ORR.cam.cy = 0;
     ORR.cam.scale = Math.min(window.innerWidth, window.innerHeight) / 18; // frame the whole disk
     ui.warpIdx = 6; ui.paused = true; syncWarp(); // 100 yr/s queued up — press play when ready
     $('log').innerHTML = '';
@@ -990,7 +991,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     ORR.app.sys = ORR.createDisk();
     ORR.app.sysName = 'hatchery';
     ui.selectedId = null; ui.hoverId = null; ui.spawnCount = 0;
-    ORR.cam.followId = null; ORR.cam.cx = 0; ORR.cam.cy = 0;
+    ORR.cam.followId = null; ORR.cam.tw = null; ORR.cam.cx = 0; ORR.cam.cy = 0;
     ORR.cam.scale = Math.min(window.innerWidth, window.innerHeight) / 18; // frame the whole disk
     ui.warpIdx = 6; ui.paused = true; syncWarp(); // 100 yr/s queued up — press play when ready
     $('log').innerHTML = '';
@@ -1039,7 +1040,8 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     ORR.app.reset();
     ui.paused = true; syncWarp();
     ui.selectedId = null; ui.hoverId = null; ui.spawnCount = 0;
-    ORR.cam.followId = null; ORR.cam.cx = 0; ORR.cam.cy = 0;
+    // a fresh start opens on the fresh view, not wherever the last system was zoomed to
+    ORR.cam.followId = null; ORR.cam.tw = null; ORR.cam.cx = 0; ORR.cam.cy = 0; ORR.cam.scale = ORR.startScale();
     $('log').innerHTML = '';
     addLogLine(0, 'info', 'Simulation reset to January 2000.');
     syncPanel();
@@ -1053,7 +1055,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     ORR.clearGhosts();
     ui.paused = true; syncWarp();
     ui.selectedId = null; ui.hoverId = null; ui.spawnCount = 0;
-    ORR.cam.followId = null; ORR.cam.cx = 0; ORR.cam.cy = 0;
+    ORR.cam.followId = null; ORR.cam.tw = null; ORR.cam.cx = 0; ORR.cam.cy = 0;
     ORR.cam.scale = Math.min(window.innerWidth, window.innerHeight) / 1.8; // both suns and the world that circles them
     $('log').innerHTML = '';
     addLogLine(0, 'info', 'Kepler-16: two suns, a 41-day orbit — and one world that answers to both.');
@@ -1068,7 +1070,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     ORR.clearGhosts();
     ui.paused = true; syncWarp();
     ui.selectedId = null; ui.hoverId = null; ui.spawnCount = 0;
-    ORR.cam.followId = null; ORR.cam.cx = 0; ORR.cam.cy = 0;
+    ORR.cam.followId = null; ORR.cam.tw = null; ORR.cam.cx = 0; ORR.cam.cy = 0;
     ORR.cam.scale = Math.min(window.innerWidth, window.innerHeight) / 0.16; // a tiny kingdom
     $('log').innerHTML = '';
     addLogLine(0, 'info', 'TRAPPIST-1 — seven worlds, forty light-years from home.');

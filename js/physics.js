@@ -2433,9 +2433,25 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     return { max, name: argName, missing };
   };
 
+  // Saves made before the giants carried their measured ring systems: in a solar-system save,
+  // Jupiter, Saturn, Uranus and Neptune — if still giants — get their real rings. Saturn's old
+  // generic ring (one band, no structure) is replaced; debris rings that formed in play are kept.
+  ORR.upgradeRings = function (sys, epoch) {
+    if (epoch !== 'j2000' || !ORR.RINGS) return;
+    const real = { Jupiter: 'jupiter', Saturn: 'saturn', Uranus: 'uranus', Neptune: 'neptune' };
+    for (const b of sys.meta) {
+      const key = real[b.name];
+      if (!key || (b.kind !== 'gas giant' && b.kind !== 'ice giant' && b.kind !== 'planet')) continue;
+      const rings = (b.rings || []).filter(rg => !(key === 'saturn' && !rg.bands && Math.abs(rg.r0 - 4.5e-4) < 1e-6 && Math.abs(rg.r1 - 9.4e-4) < 1e-6));
+      if (rings.some(rg => rg.bands)) continue; // already wears its real system
+      b.rings = [JSON.parse(JSON.stringify(ORR.RINGS[key])), ...rings];
+    }
+  };
+
   ORR.deserialize = function (d) {
     const sys = new System();
     for (const b of d.bodies) sys.addBody({ ...b, state: undefined }, b.state);
+    ORR.upgradeRings(sys, d.epoch || 'j2000');
     sys.t = d.t || 0; // before rebuild, so climate/water clocks start at the right era
     sys.rebuild();
     sys.classifyAll(false); // first classification is silent

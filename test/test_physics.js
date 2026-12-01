@@ -1373,6 +1373,38 @@ check('past 3999, plain digits', ORR.roman(5000) === '5000');
   const tb = t.findResonance(t.meta.findIndex(b => b.name === 'TRAPPIST-1 b'));
   check('the TRAPPIST chain rings (b near 8:5 with c)', tb && tb.a === 8 && tb.b === 5, tb && `${tb.a}:${tb.b} ${tb.name}`);
 }
+{
+  // --- rings: all four giants wear their real ones, at their measured radii
+  const s = ORR.createSolarSystem();
+  const AU_KM = 1.495978707e8;
+  const ringOf = n => s.meta.find(b => b.name === n).rings?.[0];
+  const bandAt = (rg, km) => rg.bands.find(([a, b]) => a * AU_KM <= km && km <= b * AU_KM);
+  check('every giant has a ring system', ['Jupiter', 'Saturn', 'Uranus', 'Neptune'].every(n => ringOf(n)?.bands?.length));
+  const sat = ringOf('Saturn');
+  const cassini = bandAt(sat, 120000), bRing = bandAt(sat, 105000);
+  check("Saturn: the Cassini Division sits at 117,580–122,170 km, nearly empty",
+    cassini && Math.abs(cassini[0] * AU_KM - 117580) < 50 && Math.abs(cassini[1] * AU_KM - 122170) < 50 && cassini[2] < 0.1 && bRing[2] === 1,
+    cassini && `${Math.round(cassini[0] * AU_KM)}–${Math.round(cassini[1] * AU_KM)} km, brightness ${cassini[2]} vs B ring ${bRing[2]}`);
+  const eps = bandAt(ringOf('Uranus'), 51149);
+  check('Uranus: the ε ring at 51,149 km is the brightest of the narrow rings', eps && eps[2] === 1 && (eps[1] - eps[0]) * AU_KM < 100,
+    eps && `${Math.round((eps[1] - eps[0]) * AU_KM)} km wide`);
+  check('rings lie outside their planet', ['Jupiter', 'Saturn', 'Uranus', 'Neptune'].every(n => ringOf(n).r0 > s.R[s.meta.findIndex(b => b.name === n)]));
+  const d = s.serialize();
+  check('ring bands survive a save', ORR.deserialize(d).meta.find(b => b.name === 'Uranus').rings[0].bands.length === 10);
+  // an OLD save (before measured rings): Saturn wore one generic ring, the others none, and
+  // Jupiter had picked up a debris ring in play. Loading it upgrades the giants, keeps the debris.
+  const old = JSON.parse(JSON.stringify(d));
+  const ob = n => old.bodies.find(b => b.name === n);
+  ob('Saturn').rings = [{ r0: 4.5e-4, r1: 9.4e-4, color: '#e8d5a0', alpha: 0.35, made: 'ice' }];
+  ob('Jupiter').rings = [{ r0: 1e-3, r1: 1.4e-3, color: '#888', alpha: 0.35, made: 'moon rubble' }];
+  ob('Uranus').rings = null; ob('Neptune').rings = null;
+  const up = ORR.deserialize(old), ub = n => up.meta.find(b => b.name === n);
+  check('old saves gain the real ring systems on load',
+    ub('Saturn').rings.length === 1 && ub('Saturn').rings[0].bands && ub('Uranus').rings[0].bands.length === 10 && ub('Neptune').rings[0].bands,
+    `Saturn ${ub('Saturn').rings.length} system(s), Uranus ${ub('Uranus').rings[0].bands.length} rings`);
+  check('debris rings from play survive the upgrade',
+    ub('Jupiter').rings.length === 2 && ub('Jupiter').rings.some(rg => rg.made === 'moon rubble'), ub('Jupiter').rings.map(rg => rg.made).join(' + '));
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
