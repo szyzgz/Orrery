@@ -1823,7 +1823,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
         : `${b.name} began deuterium fusion — it is now a faintly glowing brown dwarf.`;
       else if (ORR.isStellar(was)) text = `${b.name}'s fire has gone out. It is now, by the rules, a ${kind}.`;
       else if (kind === 'dwarf planet' && was === 'planet') text = `${b.name} demoted to dwarf planet — ${this._clearWhy || "its neighborhood isn't cleared"}. Pluto sends its sympathies.`;
-      else if (kind === 'planet' && was === 'dwarf planet') { text = `${b.name} has cleared its neighborhood — it is officially a planet!`; this.pushEvent('star', text, true); return; }
+      else if (kind === 'planet' && was === 'dwarf planet') { text = `${b.name} has cleared its neighborhood — it is officially a planet!`; this.pushEvent('world', text, true); return; }
       else if (kind === 'moon') { const a2 = this.attractorOf(i); text = `${b.name} has been captured — it is now a moon of ${a2 >= 0 ? this.meta[a2].name : 'someone'}.`; }
       else if (kind === 'rogue body') {
         let cj = -1, best = 0, starPull = 0;
@@ -1838,7 +1838,9 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
         text = `${b.name} is adrift with no star to call home — a rogue body${blame}.`;
       }
       else text = `${b.name} is now classified as: ${kind}.`;
-      this.pushEvent('star', text, fusion); // fusion transitions are stop-the-presses news
+      // fusion transitions are star news (and stop-the-presses); every other reclassification —
+      // Mars grown into a gas giant, a demotion, a capture, a rogue — is news about a world
+      this.pushEvent(fusion ? 'star' : 'world', text, fusion);
     }
 
     classifyAll(rateLimited) {
@@ -1959,7 +1961,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
           atmoType: b.atmoType, co2: b.co2, tilt: b.tilt, axisAz: b.axisAz,
           rot: b.rot, age: b.age, remnant: b.remnant, life: b.life, habYears: b.habYears,
           rings: b.rings, moonCount: b.moonCount, warned: b.warned,
-          waterState: b.waterState, iceFrac: b.iceFrac, state: b.state, lore: b.lore, _Ts: b._Ts, _deut: b._deut, _dflash: b._dflash, _iceAge: b._iceAge, _visitor: b._visitor, _visSeen: b._visSeen,
+          waterState: b.waterState, iceFrac: b.iceFrac, state: b.state, lore: b.lore, _Ts: b._Ts, _deut: b._deut, _dflash: b._dflash, _iceAge: b._iceAge, _visitor: b._visitor, _visSeen: b._visSeen, _visRoutine: b._visRoutine,
           scars: b.scars, _dust: b._dust, _dustTau: b._dustTau, _dustAt: b._dustAt, _lastImpact: b._lastImpact,
           _flareAt: b._flareAt, _flareAmp: b._flareAmp, _flareTau: b._flareTau, _superSaid: b._superSaid, _flareSeed: b._flareSeed,
         })),
@@ -2229,9 +2231,12 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       const v0 = Math.sqrt(vinf * vinf + 2 * gm / Math.hypot(d0, bimp));
       const names = ["'Oumuamua", 'Borisov', 'Rama', 'the Sojourner', 'the Latecomer'];
       this._visN = (this._visN || 0) + 1;
-      const name = names[this._visN - 1] || 'Visitor ' + ORR.roman(this._visN);
+      // past the named five, the real IAU convention: interstellar objects are numbered nI
+      // (1I/'Oumuamua, 2I/Borisov, 3I/ATLAS) — short at any count, and routine from here on
+      const routine = this._visN > names.length;
+      const name = routine ? `${this._visN}I` : names[this._visN - 1];
       return this.spawnBody({
-        name, kind: 'comet', m: 1e-14, r: 8e-8, color: '#b08a68', water: 0.2, _visitor: true,
+        name, kind: 'comet', m: 1e-14, r: 8e-8, color: '#b08a68', water: 0.2, _visitor: true, _visRoutine: routine,
         lore: 'A shard of another solar system, thrown out by its own giant planets ages ago and adrift ever since. It owes our sun nothing — one pass, no promises.',
       }, {
         x: this.x[s] + ux * d0 + px * bimp, y: this.y[s] + uy * d0 + py * bimp, z: this.z[s] + pz * bimp,
@@ -2354,10 +2359,15 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
         // 'Oumuamua was spotted AFTER perihelion — telescopes miss things)
         if (!b._visSeen && r < 5) {
           b._visSeen = true;
-          this.pushEvent('info', `${b.name} — a visitor from interstellar space. Its path is hyperbolic: it was born around another star, and it is only passing through.`, true);
+          // the first few get the full announcement (and may pause the game); after that a
+          // visitor is routine: one quiet line, worded identically so the log stacks it (×12)
+          // instead of scrolling a new name past every few centuries at high warp
+          if (b._visRoutine) this.pushEvent('info', 'Another interstellar visitor is passing through.');
+          else this.pushEvent('info', `${b.name} — a visitor from interstellar space. Its path is hyperbolic: it was born around another star, and it is only passing through.`, true);
         }
         if (out && r > (b._visSeen ? 42 : 60)) {
-          if (b._visSeen) this.pushEvent('eject', `${b.name} is on its way back out to interstellar space. It was only ever passing through.`);
+          // 'info', not 'eject': nothing threw it out — it was never bound, it only passed through
+          if (b._visSeen && !b._visRoutine) this.pushEvent('info', `${b.name} is on its way back out to interstellar space. It was only ever passing through.`);
           this.removeIndex(i);
         }
       }

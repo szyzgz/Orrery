@@ -237,7 +237,7 @@ check('Io still bound to Jupiter after 8 yr', sys.meta[ioEl2.attractor].name ===
   check('Neptune classified: ice giant', kind('Neptune') === 'ice giant', kind('Neptune'));
   check('Pluto DERIVED as dwarf planet (crosses Neptune)', kind('Pluto') === 'dwarf planet', kind('Pluto'));
   check('Moon classified: moon', kind('Moon') === 'moon', kind('Moon'));
-  check('no classification events at startup', !s.events.some(e => e.kind === 'star'));
+  check('no classification events at startup', !s.events.some(e => e.kind === 'star' || e.kind === 'world'));
 
   // spawn a Ceres-sized crumb -> asteroid; an Earth in the belt-ish clear zone -> planet
   const crumb = s.spawnBody({ name: 'Crumb', kind: 'planet', m: 1e-10, r: ORR.radiusForMass(1e-10), color: '#fff' },
@@ -563,7 +563,26 @@ check('Io still bound to Jupiter after 8 yr', sys.meta[ioEl2.attractor].name ===
   check('the log said goodbye', s.chronicle.some(e => /only ever passing through/.test(e.text)));
   const d = s.serialize();
   check('visitor schedule survives saves', typeof d.nextVisit === 'number');
+  // a long game: past the named five, visitors take short IAU-style names (nI) and stop
+  // shouting — one quiet, identical line each, so the log stacks them instead of scrolling
+  s._visN = 46;
+  const routine = s.spawnVisitor();
+  check('47th visitor is named 47I (IAU style, short forever)', routine.name === '47I', routine.name);
+  const before = s.chronicle.length;
+  for (let k = 0; k < 400000 && s.meta.includes(routine); k++) {
+    s.step(5e-4);
+    if (k % 40 === 0) { s.checkVisitor(); if (s.t >= (s._nextVisit ?? Infinity)) s._nextVisit = s.t + 9e9; }
+  }
+  const said = s.chronicle.slice(before);
+  check('a routine visitor logs one quiet line (no pause, no goodbye)',
+    said.length === 1 && !said[0].major && said[0].text === 'Another interstellar visitor is passing through.',
+    said.map(e => e.text).join(' | ') || 'nothing');
 }
+// Roman numerals for embryos, debris moons and comets: complete, not "ten X's" for 100
+check('Roman numerals: 4 → IV, 49 → XLIX, 100 → C, 1999 → MCMXCIX',
+  ORR.roman(4) === 'IV' && ORR.roman(49) === 'XLIX' && ORR.roman(100) === 'C' && ORR.roman(1999) === 'MCMXCIX',
+  [4, 49, 100, 1999].map(ORR.roman).join(' '));
+check('past 3999, plain digits', ORR.roman(5000) === '5000');
 {
   // the conservation ledger's foundation: L is conserved as tightly as E
   const s = ORR.createSolarSystem();

@@ -360,7 +360,7 @@ input[type="range"] { accent-color: #ffd27d; cursor: pointer; }
 .logline { animation: logIn 0.35s ease, logAge 1.4s ease 7s forwards; }
 
 /* ---- profile tabs ---- */
-#pTabs, #bFilters {
+#pTabs, #bFilters, #lbFilters {
   display: flex; flex-wrap: wrap; gap: 3px; margin: 2px 0 10px; padding: 3px;
   border-radius: 12px; background: rgba(4, 5, 12, 0.28);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.08);
@@ -393,7 +393,7 @@ button:active { transform: translateY(0); }
     0 0 0 1px rgba(255, 210, 125, 0.45), 0 0 10px rgba(255, 210, 125, 0.18);
 }
 @keyframes paneIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
-#panel:not(.hidden), #designer:not(.hidden), #editor:not(.hidden), #systems:not(.hidden), #bodies:not(.hidden), #help:not(.hidden) {
+#panel:not(.hidden), #designer:not(.hidden), #editor:not(.hidden), #systems:not(.hidden), #bodies:not(.hidden), #logbook:not(.hidden), #help:not(.hidden) {
   animation: paneIn 0.22s ease;
 }
 #panel label[title], #designer label[title], #editor label[title] { cursor: help; border-bottom: 1px dotted rgba(130, 145, 181, 0.4); }
@@ -477,7 +477,7 @@ button:active { transform: translateY(0); }
 /* ---- Liquid Glass base — the panel's actual background, frost, and gold-corner edge are
    defined in the effective "instrument modules" block further down. Only isolation lives here
    (so the panel's ::after inner-glow, z-index:-1, stays inside the pane). ---- */
-#panel, #designer, #editor, #systems, #bodies, #help {
+#panel, #designer, #editor, #systems, #bodies, #logbook, #help {
   isolation: isolate;
   border: none;
 }
@@ -521,9 +521,9 @@ button:active { transform: translateY(0); }
 .tbtn.preset:disabled:hover { background-color: rgba(20, 26, 48, 0.55); transform: none; box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1), 0 2px 7px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.15); }
 
 /* ---- cinema mode: the universe, nothing else ---- */
-#topbar, #panel, #designer, #editor, #systems, #bodies, #help, #log, #hint { transition: opacity 0.7s ease; }
+#topbar, #panel, #designer, #editor, #systems, #bodies, #logbook, #help, #log, #hint { transition: opacity 0.7s ease; }
 body.cinema #topbar, body.cinema #panel, body.cinema #designer, body.cinema #editor, body.cinema #systems,
-body.cinema #bodies, body.cinema #help, body.cinema #log, body.cinema #hint {
+body.cinema #bodies, body.cinema #logbook, body.cinema #help, body.cinema #log, body.cinema #hint {
   opacity: 0; pointer-events: none;
 }
 body.cinema, body.cinema * { cursor: none !important; } /* beats the canvas's inline hover cursor */
@@ -549,13 +549,13 @@ body.cinema, body.cinema * { cursor: none !important; } /* beats the canvas's in
 }
 
 /* ---- glass chips for every pane button (tabs and topbar excluded) ---- */
-#panel button:not(.ptab), #designer button:not(.stepper), #editor button:not(.stepper), #systems button, #bodies button:not(.bfil), #help button {
+#panel button:not(.ptab), #designer button:not(.stepper), #editor button:not(.stepper), #systems button, #bodies button:not(.bfil), #logbook button:not(.bfil), #help button {
   border: none; border-radius: 10px; color: #eef2fb;
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.09));
   box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.1), 0 2px 7px rgba(0, 0, 0, 0.4);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
-#panel button:not(.ptab):hover, #designer button:not(.stepper):hover, #editor button:not(.stepper):hover, #systems button:hover, #bodies button:not(.bfil):hover, #help button:hover {
+#panel button:not(.ptab):hover, #designer button:not(.stepper):hover, #editor button:not(.stepper):hover, #systems button:hover, #bodies button:not(.bfil):hover, #logbook button:not(.bfil):hover, #help button:hover {
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.14));
   box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.55), inset 0 -0.5px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.45);
 }
@@ -598,7 +598,7 @@ body.cinema, body.cinema * { cursor: none !important; } /* beats the canvas's in
 #helpBtn:hover, #cinemaBtn:hover { opacity: 1; }
 
 /* ---- panes: glass frame fixed, content scrolls inside ---- */
-#panel, #designer, #editor, #systems, #bodies, #help { overflow: hidden; display: flex; flex-direction: column; }
+#panel, #designer, #editor, #systems, #bodies, #logbook, #help { overflow: hidden; display: flex; flex-direction: column; }
 .paneScroll { overflow-y: auto; min-height: 0; }
 
 /* ---- input wells announce themselves before you click ---- */
@@ -676,7 +676,7 @@ input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 /* ---- panels: frosted glass at the same level as the topbar buttons (Jackie's calibration).
    NOTE: this block is the EFFECTIVE one — it overrides the earlier #panel glass block (~line 477),
    so panel background/backdrop live HERE. ---- */
-#panel, #designer, #editor, #systems, #bodies, #help {
+#panel, #designer, #editor, #systems, #bodies, #logbook, #help {
   border-radius: 7px;
   background: linear-gradient(162deg, rgba(26, 32, 56, 0.30), rgba(15, 19, 36, 0.36));
   backdrop-filter: blur(16px) saturate(1.7);
@@ -685,7 +685,7 @@ input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 }
 /* ::before → the signature: a hairline gold border revealed only at the four
    corners, like registration marks on an engineering drawing */
-#panel::before, #designer::before, #editor::before, #systems::before, #bodies::before, #help::before {
+#panel::before, #designer::before, #editor::before, #systems::before, #bodies::before, #logbook::before, #help::before {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
   padding: 0; background: none;
   border: 1px solid var(--ob-gold-dim);
@@ -703,13 +703,13 @@ input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
   mask-composite: add;
 }
 /* ::after → a very quiet top-edge glow, the last whisper of the glass */
-#panel::after, #designer::after, #editor::after, #systems::after, #bodies::after, #help::after {
+#panel::after, #designer::after, #editor::after, #systems::after, #bodies::after, #logbook::after, #help::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
   background: radial-gradient(150% 55% at 50% -12%, rgba(120, 140, 190, 0.10), transparent 62%);
 }
 
 /* ---- panel headers: a name, then an engraved rule ---- */
-#eTitle, #dTitle, #sTitle, #bTitle, #hTitle {
+#eTitle, #dTitle, #sTitle, #bTitle, #lbTitle, #hTitle {
   padding-bottom: 9px; margin-bottom: 12px;
   border-bottom: 1px solid var(--ob-line);
   letter-spacing: 0.03em;
@@ -746,7 +746,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 /* ---- tabs & filters: an underlined instrument tab bar (no more ragged pills) ---- */
-#pTabs, #bFilters {
+#pTabs, #bFilters, #lbFilters {
   display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 1px 15px;
   padding: 0; margin: 6px 0 13px;
   background: none; box-shadow: none; border-radius: 0;
@@ -904,3 +904,45 @@ input[type="range"]::-moz-range-thumb {
   #titleSub { padding: 0 20px; letter-spacing: 0.16em; line-height: 1.7; text-wrap: balance; text-align: center; }
   #hint { padding: 0 16px; }
 }
+
+/* ---- logbook: the toasts fade, the logbook keeps every line ---- */
+#logbook {
+  position: fixed; top: 60px; left: 16px;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100vh - 80px);
+  padding: 14px 16px;
+  z-index: 4;
+}
+#logbook.hidden { display: none; }
+#lbList { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.lbrow {
+  border-left: 2px solid rgba(120, 140, 190, 0.45);
+  padding: 3px 8px 3px 10px;
+  font-size: 12px; line-height: 1.5; color: #b9c4de;
+  border-radius: 0 6px 6px 0;
+}
+.lbrow .lt { display: block; color: #6c7899; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.lbrow .lx { color: #8a96b8; font-size: 10.5px; margin-left: 4px; }
+.lbrow.go { cursor: pointer; }
+.lbrow.go:hover { background: rgba(255, 255, 255, 0.06); }
+.lbrow.collision { border-left-color: #ff8a5c; color: #ffd6c2; }
+.lbrow.moon { border-left-color: #7fd8c8; color: #cdf0e8; }
+.lbrow.star { border-left-color: #ffd27d; color: #ffe9c2; }
+.lbrow.eject { border-left-color: #6081e8; color: #c2d0f5; }
+.lbrow.warn { border-left-color: #e8c572; color: #f0e0b5; }
+.lbrow.climate { border-left-color: #d96a45; color: #f2c9b8; }
+.lbrow.major { font-weight: 600; }
+#lbList .lbempty { color: #6c7899; font-size: 12px; padding: 6px 2px; }
+/* a fading toast can be clicked to open the logbook, so a missed line is one tap away */
+#log .logline { pointer-events: auto; cursor: pointer; }
+/* panes that hang below the top bar start where it really ends: on narrow screens the bar
+   wraps to two or three rows, and a fixed 60px tucked the pane's head underneath it */
+#bodies, #logbook { top: var(--tb-bottom, 60px); max-height: calc(100vh - var(--tb-bottom, 60px) - 16px); }
+/* narrow screens: the "best effort · paced by…" note takes its own line under the slider
+   instead of sliding over the speed label */
+@media (max-width: 900px) {
+  #warp { flex-wrap: wrap; row-gap: 2px; }
+  #warpEff:not(:empty) { flex: 1 1 100%; order: 5; line-height: 1.3; }
+}
+/* a world changed what it IS (grew into a giant, was demoted, captured, set adrift) */
+.logline.world, .lbrow.world { border-left-color: #8fc9a8; color: #d4ecdd; }

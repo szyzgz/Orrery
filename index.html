@@ -68,6 +68,7 @@
     <label class="bmItem bmToggle"><input type="checkbox" id="optOrbits" checked> orbit lines</label>
     <label class="bmItem bmToggle"><input type="checkbox" id="optLabels" checked> labels</label>
     <div class="bmSep"></div>
+    <button class="bmItem" id="optLog" title="every event so far, filterable — the toasts fade, the logbook keeps them (L)">logbook</button>
     <button class="bmItem" id="optFrame" title="pull every body back into view">fit to view</button>
     <button class="bmItem" id="optCinema">cinema mode</button>
     <div class="bmSep"></div>
@@ -295,6 +296,22 @@
   <div id="bCount" class="fusion-hint"></div>
   <div id="bList"></div>
   <div id="ledger" title="the integrator's oath: how well the simulation conserves what nature itself conserves. Collisions and edits legitimately change the books, so the ledger rebases after each event and shows drift since."></div>
+</div>
+
+<div id="logbook" class="hidden">
+  <button class="paneClose" title="close (Esc)">×</button>
+  <div id="lbTitle">logbook</div>
+  <div id="lbFilters">
+    <button class="bfil lbf on" data-f="all">all</button>
+    <button class="bfil lbf" data-f="major" title="the big moments — the ones that can pause the game">highlights</button>
+    <button class="bfil lbf" data-f="worlds" title="climate, atmospheres, oceans, life">worlds</button>
+    <button class="bfil lbf" data-f="stars" title="flares, ignitions, stellar deaths">stars</button>
+    <button class="bfil lbf" data-f="impacts" title="collisions, debris moons, ejections">impacts</button>
+    <button class="bfil lbf" data-f="visitors" title="interstellar objects and passing stars">visitors</button>
+    <button class="bfil lbf" data-f="warn" title="unstable orbits, diverging ghosts">warnings</button>
+  </div>
+  <div id="lbCount" class="fusion-hint"></div>
+  <div id="lbList" class="paneScroll"></div>
 </div>
 
 <div id="help" class="hidden">

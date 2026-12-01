@@ -211,10 +211,16 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     return false;
   };
 
+  // full Roman numerals (the old table stopped at X, so comet 100 was ten X's in a row).
+  // Past 3999 Roman runs out of honest symbols — plain digits take over.
   ORR.roman = function (n) {
-    const R = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+    n = Math.floor(n);
+    if (!(n >= 1)) return 'I';
+    if (n > 3999) return String(n);
+    const R = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'],
+      [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
     let s = '';
     for (const [v, sym] of R) while (n >= v) { s += sym; n -= v; }
-    return s || 'I';
+    return s;
   };
 })();

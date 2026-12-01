@@ -168,6 +168,16 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     hintEl.textContent = t || defaultHint();
     hintEl.classList.toggle('active', !!t);
   };
+  ORR.setHint(); // replace the static HTML hint with the right words for this device
+
+  // side panes hang just below the top bar — wherever it actually ends (it wraps on phones,
+  // and the "best effort" note can add a line), so their heads are never tucked underneath
+  (function trackTopbar() {
+    const bar = $('topbar');
+    const set = () => document.documentElement.style.setProperty('--tb-bottom', Math.ceil(bar.getBoundingClientRect().bottom + 8) + 'px');
+    set();
+    if (window.ResizeObserver) new ResizeObserver(set).observe(bar); else window.addEventListener('resize', set);
+  })();
 
   ORR.beginPlacement = function () {
     if (placing.active) { ORR.cancelPlacement(); return; }
@@ -680,14 +690,15 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       $('bList').append(row);
     }
   }
-  document.querySelectorAll('.bfil').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('#bFilters .bfil').forEach(btn => btn.addEventListener('click', () => {
     ui.bodiesFilter = btn.dataset.f;
-    document.querySelectorAll('.bfil').forEach(x => x.classList.toggle('on', x === btn));
+    document.querySelectorAll('#bFilters .bfil').forEach(x => x.classList.toggle('on', x === btn));
     renderBodies();
   }));
   $('bodiesBtn').addEventListener('click', () => {
     bodiesPanel.classList.toggle('hidden');
     if (!bodiesPanel.classList.contains('hidden')) {
+      $('logbook').classList.add('hidden'); // same corner of the screen — one at a time
       systemsPanel.classList.add('hidden');
       designer.classList.add('hidden');
       $('editor').classList.add('hidden');
@@ -699,6 +710,99 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     if (now - bodiesTick < 1000) return;
     bodiesTick = now;
     renderBodies();
+  };
+
+  // ---- logbook: the toasts fade on purpose; the logbook keeps every line ----
+  // Reads the system's chronicle (the same memory the per-body stories use; the last 1,500
+  // events, 600 of them saved with the system). Newest first, filterable, repeats stacked.
+  const logbook = $('logbook');
+  ui.logFilter = 'all';
+  const LB_VISITOR = /interstellar|passing through|has passed\./;
+  const LB_FILTERS = {
+    all: () => true,
+    major: ev => ev.major,
+    worlds: ev => ev.kind === 'climate' || ev.kind === 'world',
+    stars: ev => ev.kind === 'star',
+    // (older saves logged a visitor's goodbye as an ejection — keep those out of impacts too)
+    impacts: ev => (ev.kind === 'collision' || ev.kind === 'moon' || ev.kind === 'eject') && !LB_VISITOR.test(ev.text),
+    visitors: ev => LB_VISITOR.test(ev.text),
+    warn: ev => ev.kind === 'warn',
+  };
+  let lbSeen = null, lbSeenLen = -1, lbTick = 0;
+  // the body a line is about, if it still exists — longest matching name wins, so
+  // "Kepler-16 b" beats "Kepler-16" and "Embryo XII" beats "Embryo I"
+  function lbSubject(text) {
+    const sys = ORR.app.sys;
+    let best = null;
+    for (const b of sys.meta) if ((!best || b.name.length > best.name.length) && ORR.mentions(text, b.name)) best = b;
+    return best;
+  }
+  function renderLogbook() {
+    const sys = ORR.app.sys, all = sys.chronicle || [];
+    const keep = LB_FILTERS[ui.logFilter] || LB_FILTERS.all;
+    // newest first; a run of the identical line (routine visitors, a wobbling orbit) stacks
+    const rows = [];
+    for (let k = all.length - 1; k >= 0; k--) {
+      const ev = all[k];
+      if (!keep(ev)) continue;
+      const last = rows[rows.length - 1];
+      if (last && last.ev.text === ev.text) { last.n++; continue; }
+      rows.push({ ev, n: 1 });
+    }
+    const shown = rows.reduce((s, r) => s + r.n, 0);
+    $('lbCount').textContent = (ui.logFilter === 'all' ? `${all.length} events` : `${shown} of ${all.length} events`) + ' · newest first';
+    const list = $('lbList');
+    list.innerHTML = '';
+    if (!rows.length) {
+      const empty = document.createElement('div');
+      empty.className = 'lbempty';
+      empty.textContent = all.length ? 'Nothing of this kind has happened yet.' : 'Nothing has happened yet. Give it time.';
+      list.append(empty);
+    }
+    for (const r of rows) {
+      const row = document.createElement('div');
+      row.className = 'lbrow ' + r.ev.kind + (r.ev.major ? ' major' : '');
+      const when = document.createElement('span');
+      when.className = 'lt';
+      when.textContent = fmtDate(r.ev.t);
+      row.append(when, document.createTextNode(r.ev.text)); // text, never markup — names are user-chosen
+      if (r.n > 1) { const x = document.createElement('span'); x.className = 'lx'; x.textContent = '×' + r.n; row.append(x); }
+      const who = lbSubject(r.ev.text);
+      if (who) {
+        row.classList.add('go');
+        row.title = `show ${who.name}`;
+        row.addEventListener('click', () => { ORR.select(who.id); ORR.flyToBody(who.id); });
+      }
+      list.append(row);
+    }
+    lbSeen = all[all.length - 1] || null; lbSeenLen = all.length;
+  }
+  function openLogbook() {
+    bodiesPanel.classList.add('hidden');
+    systemsPanel.classList.add('hidden');
+    designer.classList.add('hidden');
+    $('editor').classList.add('hidden');
+    logbook.classList.remove('hidden');
+    $('lbList').scrollTop = 0;
+    renderLogbook();
+  }
+  ORR.toggleLogbook = () => { if (logbook.classList.contains('hidden')) openLogbook(); else logbook.classList.add('hidden'); };
+  document.querySelectorAll('#lbFilters .bfil').forEach(btn => btn.addEventListener('click', () => {
+    ui.logFilter = btn.dataset.f;
+    document.querySelectorAll('#lbFilters .bfil').forEach(x => x.classList.toggle('on', x === btn));
+    $('lbList').scrollTop = 0;
+    renderLogbook();
+  }));
+  // a toast you just missed is one click away: clicking any toast opens the logbook
+  $('log').addEventListener('click', () => openLogbook());
+  ORR.refreshLogbook = function (now) {
+    if (logbook.classList.contains('hidden')) return;
+    if (now - lbTick < 500) return;
+    lbTick = now;
+    const all = ORR.app.sys.chronicle || [];
+    if (all[all.length - 1] === lbSeen && all.length === lbSeenLen) return; // nothing new
+    if ($('lbList').scrollTop > 4) return; // reading older lines — don't yank the list from under you
+    renderLogbook();
   };
 
   // ---- profile tabs: chapters instead of a scroll of parchment ----
@@ -796,6 +900,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     if (ui.deepWarp) ORR.app.sys.pushEvent('info', 'Deep-time warp unlocked. Above 100 yr/s the asteroid belt and Jupiter’s Trojans ride approximate rails to keep up — they drift from their true places until you slow back below 100.');
   });
   $('optFrame').addEventListener('click', () => { closeOptions(); ORR.frameSystem(); });
+  $('optLog').addEventListener('click', () => { closeOptions(); ORR.toggleLogbook(); });
   $('optCinema').addEventListener('click', () => { closeOptions(); $('cinemaBtn').click(); });
   $('optHelp').addEventListener('click', () => { closeOptions(); $('helpBtn').click(); });
   document.addEventListener('click', e => {
@@ -806,7 +911,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
 
   // every panel's corner × closes it (Esc does too); the profile closes by deselecting
   document.querySelectorAll('.paneClose').forEach(btn => btn.addEventListener('click', () => {
-    const pane = btn.closest('#editor, #systems, #designer, #panel, #bodies, #help');
+    const pane = btn.closest('#editor, #systems, #designer, #panel, #bodies, #logbook, #help');
     if (!pane) return;
     if (pane.id === 'panel') ORR.select(null); else pane.classList.add('hidden');
   }));
@@ -816,6 +921,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     if (!systemsPanel.classList.contains('hidden')) {
       designer.classList.add('hidden');
       $('bodies').classList.add('hidden');
+      $('logbook').classList.add('hidden');
       $('editor').classList.add('hidden');
       $('sName').value = ORR.app.sysName && ORR.app.sysName !== 'unsaved' ? ORR.app.sysName : '';
       renderSaveList();
@@ -1001,6 +1107,10 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       ORR.undo();
       return;
     }
+    if (e.code === 'KeyL' && !e.metaKey && !e.ctrlKey && e.target.tagName !== 'INPUT') {
+      ORR.toggleLogbook();
+      return;
+    }
     if (e.code === 'KeyF' && e.target.tagName !== 'INPUT') {
       if (document.body.classList.contains('cinema')) exitCinema(); else enterCinema();
       return;
@@ -1011,6 +1121,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     if (e.code === 'Escape' && document.body.classList.contains('cinema')) { exitCinema(); return; }
     if (e.code === 'Escape' && !$('editor').classList.contains('hidden')) { $('editor').classList.add('hidden'); return; }
     if (e.code === 'Escape' && !$('bodies').classList.contains('hidden')) { $('bodies').classList.add('hidden'); return; }
+    if (e.code === 'Escape' && !$('logbook').classList.contains('hidden')) { $('logbook').classList.add('hidden'); return; }
     if (e.code === 'Escape' && !$('help').classList.contains('hidden')) { $('help').classList.add('hidden'); return; }
     if (e.code === 'Escape' && !systemsPanel.classList.contains('hidden')) { systemsPanel.classList.add('hidden'); return; }
     if (e.code === 'Escape' && !designer.classList.contains('hidden')) { designer.classList.add('hidden'); return; }
@@ -1838,6 +1949,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       }
     }
     ORR.refreshBodies(now);
+    ORR.refreshLogbook(now);
     const target = ui.paused ? 0 : ORR.WARPS[ui.warpIdx].rate;
     if (target > 0 && ui.effRate < target * 0.85 && target >= 10) {
       // name the body whose tight orbit paces the simulation
