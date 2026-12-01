@@ -3,21 +3,26 @@
 Everything the simulator actually considers, with the real numbers. Units throughout:
 AU (distance), years (time), solar masses M☉ (mass). G = 4π² in these units.
 
-Legend: ● real physics, computed · ◐ real physics, rule-based approximation · ○ honest but time-compressed
+Legend: ● computed from physical law or measured data · ◐ physically motivated rule or calibrated
+approximation · ○ time-compressed (slow processes sped up, causal order kept)
+
+Most of the climate, geology, atmosphere and stellar-evolution mechanisms below are ◐: compact rules,
+calibrated so the real planets come out right, not comprehensive models. The orbital dynamics are ●.
 
 ---
 
 ## 1. Gravity & motion
 
 - ● **Full n-body gravity** — every body pulls on every other body, Newtonian. No rails, no scripts.
-- ● **Velocity-Verlet integration** (symplectic — conserves energy long-term; drift ~1e-10/decade), with an
-  **adaptive global timestep**: dt = (tightest pair's orbital timescale √(d³/G·(m₁+m₂)))/50. Close
+- ● **Velocity-Verlet integration** (symplectic at a fixed step; the adaptive step below gives that guarantee
+  up, so energy conservation is measured rather than assumed: drift ~1e-10/decade in the tests), with an
+  **adaptive global timestep**: dt = τ/50, with τ = √(d³ / (G·(m₁+m₂))) the tightest pair's orbital timescale. Close
   encounters automatically get resolved finely.
-- ● **Collisions**: bodies merge when surfaces touch; momentum conserved exactly; radii combine by volume.
+- ◐ **Collisions**: bodies merge when surfaces touch; momentum conserved exactly; radii combine by volume.
 - ◐ **Debris moons** (the Theia mechanism): an *oblique* impact (impact parameter > 0.4 of combined radii)
   between comparably-sized bodies (mass ratio 0.005–1) leaves ~8% of the impactor in orbit as a new moon,
   spawned at 12 radii (real moons form closer, then tidally migrate outward within ~10 Myr — we skip the wait).
-- ● **The Roche limit**: a small body inside d = 1.26·R·∛(m_big/m_small) is tidally shredded into a **ring**
+- ◐ **The Roche limit**: a small body inside d = 1.26·R·∛(m_big/m_small) is tidally shredded into a **ring**
   instead of colliding. This is where ring systems come from; sungrazing comets meet it too.
 - ● **Hill spheres, emergently**: a planet only holds moons within ~⅓–½ of its Hill radius
   (a·∛(m/3M★)) — not enforced by a rule; the n-body dynamics simply destroys transgressing moons
@@ -32,11 +37,12 @@ Legend: ● real physics, computed · ◐ real physics, rule-based approximation
 - ● **Initial conditions**: JPL J2000 orbital elements — the planets are where they truly were on
   Jan 1, 2000. Halley's comet returns in 2061, on schedule.
 - ● **General relativity, first post-Newtonian order**: near a star, spacetime curvature bends orbits
-  beyond Newton — the extra acceleration (GM/c²r³)·[(4GM/r − v²)r̂ + 4(r̂·v)v] makes perihelia precess.
+  beyond Newton — the extra acceleration **a** = (GM / c²r³)·[(4GM/r − v²)·**r** + 4(**r**·**v**)·**v**] (**r**, **v**: the
+  body's position and velocity relative to the star) makes perihelia precess.
   Verified against the classic test of general relativity: Mercury precesses at a measured **43.1″/century** vs the famous
   43.0 that Le Verrier couldn't explain (he blamed a hidden planet, "Vulcan"; there was no planet — space
   itself was bending). Applied to star–body pairs within 5 AU·√m★, where it matters.
-- ● **Interstellar visitors** ('Oumuamua and kin): every few centuries something falls in from another
+- ◐ **Interstellar visitors** ('Oumuamua and kin): every few centuries something falls in from another
   star's family on a hyperbolic path (e > 1 — it was NEVER bound), rounds the sun, and leaves forever.
   Discovered like the real one was: announced only when it crosses ~5 AU, sometimes after its perihelion
   has already happened. Not a user edit — even locked systems receive visitors, because nature sends them.
@@ -65,24 +71,28 @@ Legend: ● real physics, computed · ◐ real physics, rule-based approximation
 
 ## 2. Stars
 
-- ● **Fusion thresholds**: 13 Jupiter-masses → deuterium fusion (brown dwarf); 80 M♃ (0.0763 M☉) →
+- ◐ **Fusion thresholds**: 13 Jupiter-masses → deuterium fusion (brown dwarf); 80 M♃ (0.0763 M☉) →
   hydrogen fusion (star).
-- ● **Luminosity** L = M^3.5 (main-sequence mass–luminosity relation), scaled by **age**:
+- ◐ **Luminosity** L = M^3.5 (main-sequence mass–luminosity relation), scaled by **age**:
   70% at birth (the faint-young-Sun effect) → 130% near the end, then a red-giant ramp to ~×325.
   Luminosity is *derived*, never set — mass and age are the only dials, as in reality.
-- ● **Lifetimes**: 10·M^−2.5 Gyr (the Sun: 10 Gyr; a 10 M☉ brute: ~30 Myr). Age editable in % or Gyr.
-- ● **Spectral classes** by mass: M (red dwarf) < 0.45 < K (orange) < 0.8 < G (yellow, the Sun) < 1.04 <
+- ◐ **Lifetimes**: 10·M^−2.5 Gyr (the Sun: 10 Gyr; a 10 M☉ brute: ~30 Myr). Age editable in % or Gyr.
+- ◐ **Spectral classes** by mass: M (red dwarf) < 0.45 < K (orange) < 0.8 < G (yellow, the Sun) < 1.04 <
   F < 1.4 < A < 2.1 < B < 16 < O. Colors follow.
-- ● **Stellar death** at 120% of lifetime: below 8 M☉ → **white dwarf** (keeps ~55% of mass — the shed
+- ◐ **Stellar death** at 120% of lifetime: below 8 M☉ → **white dwarf** (keeps ~55% of mass — the shed
   envelope loosens every orbit in the system); at 8 M☉+ → **supernova**: a 1.4 M☉ neutron star remains,
   the lost mass unbinds surviving planets, and the blast sears every atmosphere, ocean, and biosphere.
 
-## 2b. The Jupiter Squeezer
+## 2b. The Jupiter Squeezer — a speculative thought experiment
 
-- ● **Compression**: any world can be squeezed below (or relaxed above) its natural radius
+Not a validated fusion model: a "what if" built from one physically motivated scaling, kept because
+the question it answers is a good one. Deuterium burning is also not hydrogen burning — a squeezed
+Jupiter flickers like a young brown dwarf; it never becomes a star.
+
+- ◐ **Compression**: any world can be squeezed below (or relaxed above) its natural radius
   (0.05–1.5×). Density, surface gravity, escape velocity and gas retention all follow from the
   new radius with no special cases.
-- ● **Deuterium flash by virial temperature**: a core ignites at a *temperature*, and T_core
+- ◐ **Deuterium flash by virial temperature**: a core ignites at a *temperature*, and T_core
   scales as M/R. A natural 13 M♃ body reaches deuterium-burning conditions by mass alone; a
   crushed gas giant can fake the same M/R — Jupiter lights at roughly 1/13 of his natural size.
   The flash shines at ~1.2×10⁻⁴ L☉ (young-brown-dwarf bright), which genuinely roasts nearby
@@ -95,14 +105,15 @@ Legend: ● real physics, computed · ◐ real physics, rule-based approximation
 
 ## 3. Temperature & climate (rocky worlds)
 
-- ● **EMERGENT ICE AGES (Milankovitch cycles)** — measured, not scripted: over a 180,000-year
+- ● **EMERGENT ICE AGES (Milankovitch cycles)** — measured, not scripted (the orbital cycle is pure n-body;
+  the climate's answer runs on the ◐ rules below): over a 180,000-year
   hyperwarp run, Earth's eccentricity oscillated 0.002→0.038 all by itself (the Laplace–Lagrange
   secular cycle, straight out of raw n-body gravity; real Earth: 0.00–0.06 per ~100 kyr), the
   thermal-memory ocean cooled ~2 °C in answer, and the ice-albedo feedback quintupled the polar
   caps (2.8%→13.7%). Orbital forcing → thermal memory → glacial response, assembled from parts
   that were never told about each other. A narrator announces glacial onsets (caps ≥18%, held
   400 yr) and releases (≤10%): "an ice age tightens its grip…"
-- ● **Thermal inertia**: the thermometer reads a *lagged* temperature that relaxes toward radiative
+- ◐ **Thermal inertia**: the thermometer reads a *lagged* temperature that relaxes toward radiative
   equilibrium with a memory timescale τ — bare rock ~a week (instant at our cadence), thick air adds
   ~0.15 yr per bar, liquid oceans add up to ~8 yr. Eccentric seasons therefore wobble airless worlds
   hard (real: Mars's insolation swings ~±20% per lap) while ocean worlds coast through them
@@ -113,48 +124,50 @@ Surface temperature is solved **self-consistently** — a damped iteration, beca
 on each other. The runaway states are *found by the solver*, not scripted.
 
 - ● **Base**: blackbody equilibrium from summed starlight of every luminous body (278.6 K at 1 AU per L☉).
-- ● **Tidal heating** added in quadrature (T⁴): T_tidal = 102·(R·m_parent²·e²/a⁶)^¼ K — calibrated so Io
+- ◐ **Tidal heating** added in quadrature (T⁴): T_tidal = 102·(R·m_parent²·e²/a⁶)^¼ K — calibrated so Io
   glows with ~80 K of internal friction, Europa ~57 K, our Moon a negligible 19 K. An eccentric moon of a
   gas giant can be genuinely warm at 5 AU.
-- ● **Greenhouse**: ΔT = 8·P^0.85·(T_base/278.6) K, over total pressure (set atmosphere + volcanic CO₂ +
+- ◐ **Greenhouse**: ΔT = 8·P^0.85·(T_base/278.6) K, over total pressure (set atmosphere + volcanic CO₂ +
   water vapor). Calibrated: Earth's 1 bar → ~15 °C; Venus's 92 bar → ~490 °C.
-- ● **Water-vapor feedback**: saturation vapor pressure via Clausius–Clapeyron (1 bar at 100 °C). Warm
+- ◐ **Water-vapor feedback**: saturation vapor pressure via Clausius–Clapeyron (1 bar at 100 °C). Warm
   oceans evaporate → vapor traps heat → warmer. Converges for temperate worlds; **runs away** for hot ones.
-- ● **The moist greenhouse** (~40–80 °C): oceans stay liquid while vapor reaches the stratosphere, gets
+- ◐ **The moist greenhouse** (~40–80 °C): oceans stay liquid while vapor reaches the stratosphere, gets
   photolyzed, and hydrogen escapes — the world dries out ○ (~an ocean per 20k yr per bar of vapor;
   Venus's actual first wound). Below 40 °C the **cold trap** keeps water safe — why Earth still has oceans.
-- ● **Ice–albedo feedback**: polar caps grow as a world cools — iceFrac = (15 − T)/45 — and reflect
+- ◐ **Ice–albedo feedback**: polar caps grow as a world cools — iceFrac = (15 − T)/45 — and reflect
   sunlight (cooling ×(1 − 0.12·water·iceFrac)), which grows them further. Caps are a *slow* variable
   (τ ≈ 400 yr ○) so seasons don't flicker them. Past ~90% coverage: **snowball**, self-sustaining
   (the hysteresis is emergent — the solver simply finds the cold branch until forcing overpowers it).
-- ● **Seasons**: hemisphere temperatures from real geometry — axis orientation · star direction — with
+- ◐ **Seasons**: hemisphere temperatures from real geometry — axis orientation · star direction — with
   amplitude 0.11·T_K·sin(tilt), calibrated to Earth's ±12 °C. Earth's January is northern winter, correctly.
-- ● **Day/night sides**: tidally-locked worlds and very slow rotators (>400 h) show eternal day/night
+- ◐ **Day/night sides**: tidally-locked worlds and very slow rotators (>400 h) show eternal day/night
   temperatures instead; atmosphere ferries heat to the night side (redistribution 0.15 + 0.65·√P).
 
 ## 4. Geology
 
-- ● **Plate tectonics** on big rocky worlds (0.3 Earth-masses and up): the **carbonate–silicate
+- ◐ **Plate tectonics** on big rocky worlds (0.3 Earth-masses and up): the **carbonate–silicate
   thermostat**. Volcanoes exhale CO₂ (+1 bar per 150k yr ○); rain weathering warm rock inhales it
   (timescale 2,000·2^((15−T)/10) yr — faster when hot).
-- ● **Consequences**: frozen worlds can't weather → CO₂ banks under the ice until the greenhouse cracks
+- ◐ **Consequences**: frozen worlds can't weather → CO₂ banks under the ice until the greenhouse cracks
   the snowball open (the real escape). Worlds that lose their water lose the inhale forever → volcanism
   buries them under a crushing CO₂ sky — Venus-like worlds emerge on their own. Small worlds:
   stagnant crust, no thermostat (as on Mars).
 
 ## 5. Atmospheres — earned, not chosen
 
-- ● **Jeans escape**: a gas is retained only if escape velocity ≥ 6.8× the thermal speed of its molecules
+- ◐ **Jeans escape**: a gas is retained only if escape velocity ≥ 6.8× the thermal speed of its molecules
   (0.157·√(T/μ) km/s; μ: CO₂ 44, N₂/O₂ 28, CH₄ 16, H₂/He 2.4). The threshold is calibrated needle-fine:
   Earth keeps N₂ (ratio 22) but leaks hydrogen (6.5); frigid Titan keeps methane (7.1); the Moon can hold
   nothing (4.8). Losing gases bleed with 5–50k-yr half-lives ○.
-- ● **Giants capture primordial H₂/He** — at ≥10 Earth-masses it's not a choice.
-- ● **Oxygen is a biosignature**: O₂ reacts with rock and vanishes in ~120k yr ○ unless living
+- ◐ **Giants capture primordial H₂/He** — at ≥10 Earth-masses it's not a choice.
+- ◐ **Oxygen as a biosignature**: O₂ reacts with rock and vanishes in ~120k yr ○ unless living
   photosynthesis renews it. Earth's breathable sky exists *because* Earth's data includes its biosphere.
-- ● **Magnetic shields**: a molten-core dynamo needs ≥0.25 Earth-masses *and* rotation faster than ~200 h
+  In the model only life sustains O₂; real worlds can also build up oxygen without life (see the
+  honesty appendix).
+- ◐ **Magnetic shields**: a molten-core dynamo needs ≥0.25 Earth-masses *and* rotation faster than ~200 h
   (Venus, at 243 days/turn, correctly has none). Unshielded worlds near a star are stripped by the stellar
   wind (100k-yr half-life ○) — the Mars story — unless the atmosphere is thick enough to self-shield (>2 bar).
-- ● **Volcanic CO₂** is tracked as its own reservoir and counts toward everything: greenhouse, pressure,
+- ◐ **Volcanic CO₂** is tracked as its own reservoir and counts toward everything: greenhouse, pressure,
   habitability, escape.
 
 ## 6. Rotation, tilt & spin
@@ -166,7 +179,7 @@ on each other. The runaway states are *found by the solver*, not scripted.
   data alone (the Moon's true 655.7 h day vs its simulated 654.8 h orbit: 0.13% apart). Mercury is
   correctly NOT locked — her 1,407.6 h day is the famous 3:2 resonance, not synchronism (an earlier
   distance-zone rule wrongly stamped her locked; this fixed it).
-- ● **Tidal spin-down**: the parent's pull raises a bulge, the bulge lags, the lag is a brake. Spin relaxes
+- ◐ **Tidal spin-down**: the parent's pull raises a bulge, the bulge lags, the lag is a brake. Spin relaxes
   toward synchronous in frequency space with timescale τ = 500 Myr · (a/0.387 AU)⁶ / m_parent² —
   so Mercury despins in ~500 Myr, Earth is safe for ~150 Gyr, a re-spun moon of Jupiter is recaptured in
   decades–centuries, and TRAPPIST-1 worlds are re-locked almost immediately. Day length is now EARNED:
@@ -183,19 +196,20 @@ on each other. The runaway states are *found by the solver*, not scripted.
 
 Every body is continuously re-evaluated against the actual criteria:
 
-- ● Fusion classes (star flavors, brown dwarf), remnants (white dwarf, neutron star)
-- ● Gas giant ≥ 0.2 M♃ · ice giant ≥ 10 M⊕ · below ~Ceres-mass (roundness limit): asteroid
-- ● **Comet** = sub-round + icy + eccentric (e > 0.5); comets grow tails near stars (pointing *away* —
+- ◐ Fusion classes (star flavors, brown dwarf), remnants (white dwarf, neutron star)
+- ◐ Gas giant ≥ 0.2 M♃ · ice giant ≥ 10 M⊕ · below ~Ceres-mass (roundness limit): asteroid
+- ◐ **Comet** = sub-round + icy + eccentric (e > 0.5); comets grow tails near stars (pointing *away* —
   blown by light), spend ice each pass, and sputter out into dark rocks
 - ● Moon = orbits a non-stellar body · rogue = bound to no star (ejections name their culprit)
-- ● **The Pluto rule**: a round star-orbiter is a *planet* only if it has cleared its orbital zone — no
+- ◐ **The Pluto rule**: a round star-orbiter is a *planet* only if it has cleared its orbital zone — no
   comparable rival sharing the lane (3× mass dominance, ±3% zone margin) and, in the hatchery, not too
-  much rubble (with 2× hysteresis so titles don't flap). **Pluto's demotion is derived from its orbit
-  crossing Neptune's, not hardcoded.**
+  much rubble (with 2× hysteresis so titles don't flap). **Pluto is demoted because it has not cleared its
+  orbital neighbourhood — Neptune dominates the lane Pluto crosses. Derived, not hardcoded.**
 
 ## 8. Habitability
 
-A report, not a vibe. Essentials: liquid water · total air pressure 0.1–20 bar · enough mass to hold it.
+A report, not a vibe — and deliberately Earth-centric: it asks whether life *as we know it* could live
+there. Essentials: liquid water · total air pressure 0.1–20 bar · enough mass to hold it.
 Comforts (each missing one downgrades to "harsh but livable"): temperature roughly 5–38 °C · breathable
 N₂/O₂ at 0.3–5 bar with CO₂ below choking levels · magnetic shield · not star-locked · sane tilt (<54°) ·
 tame orbit (e < 0.3) · a star that doesn't flare (≥0.25 M☉). Special verdicts: **"subsurface ocean?"** for
@@ -207,8 +221,8 @@ icy tidally-heated worlds (Europa's real story) and "dead world" for anything wi
 
 - Stay habitable ~50k years → **microbial life** (needs liquid water — *not* oxygen; early Earth's
   microbes rose under a CO₂ sky).
-- ~250k calm years → **photosynthesis**, which *oxygenates the atmosphere* — the only way to a breathable
-  sky that lasts. Planets visibly turn green.
+- ~250k calm years → **photosynthesis**, which *oxygenates the atmosphere* — in the model, the only way
+  to a breathable sky that lasts. Planets visibly turn green.
 - If the climate turns hostile for long enough, life dies out, and the log records it.
 
 ## 10. Planet formation (the hatchery)
@@ -216,15 +230,15 @@ icy tidally-heated worlds (Europa's real story) and "dead world" for anything wi
 - ◐ **Streaming instability**: the disk starts as a star + 1,000 mass-carrying crumbs (62 M⊕ total) and
   *nothing else*; knots collapse into embryos (~1 per 1,500 yr, up to 14) — each born from a real crumb at
   its real position, icy beyond the **frost line** (2.5·√L AU).
-- ● **Pebble accretion**: during the gas era, embryos sweep a fraction (0.25) of their *Hill radius* — the
+- ◐ **Pebble accretion**: during the gas era, embryos sweep a fraction (0.25) of their *Hill radius* — the
   real mechanism, ~100× their physical cross-section — so growth runs away: the big get bigger.
-- ● **Ice delivery**: icy crumbs carry water; outer embryos form waterlogged, inner ones dry — the actual
+- ◐ **Ice delivery**: icy crumbs carry water; outer embryos form waterlogged, inner ones dry — the actual
   reason Earth is rocky and dry-ish.
 - ◐ **Core accretion**: reach ~8 M⊕ *while the gas disk lasts* (80k yr ○) and the embryo drinks gas,
   ballooning toward gianthood — which is why a giant must form early, before the gas is gone.
 - ◐ **The giant-impact era**: when the gas blows away, drag ends and the leftover rubble *stirs* the
   young planets until orbits cross — collisions, debris moons (free-range Theias), ejections.
-- ● **Planethood, earned live**: every embryo starts a dwarf planet wading in rubble and is promoted by
+- ◐ **Planethood, earned live**: every embryo starts a dwarf planet wading in rubble and is promoted by
   the same cleared-neighborhood rule that demoted Pluto.
 
 ## 11. Appearance is diagnosis
@@ -282,7 +296,7 @@ Everything in this section is *derived from state already in the simulation*; no
   nitrogen-methane air blue-violet (ionized N₂, 391/428 nm). Ovals ~20° from each pole in the tilted frame, brightest on the night
   side. Earth 0.78, Jupiter 0.49 > Saturn 0.41 > Uranus 0.34 > Neptune 0.32 (wind fades with distance);
   Mars, Venus, Titan, Moon: 0.
-- ● **Tidal heating, graded** — the existing tidal temperature T = 102·(R·M_parent²·e²/a⁶)^¼ K now
+- ◐ **Tidal heating, graded** — the existing tidal temperature T = 102·(R·M_parent²·e²/a⁶)^¼ K now
   drives the rendering: vent count/size/heat ∝ (T − 22)/70, active plumes above ~57 K, and a map-view
   ember. Io 79.7 K, Europa 56.6, Titan 25.5, Moon 18.6, Ganymede 12.2, Earth 1.1. Circularize Io
   (e → 0) and T → 0: the vents, plumes and sulfur color all go.
@@ -302,6 +316,15 @@ Everything in this section is *derived from state already in the simulation*; no
   timing is a different simulator), gravitational lensing, and relativity on Kepler rails (at extreme
   warp, bodies ride analytic orbits and the GR correction is not applied)
 - Weather, clouds, oceans as fluids; atmospheric circulation beyond one redistribution number
+- Magnetic shielding is modeled as all-or-nothing: a dynamo world is spared stellar-wind stripping
+  entirely. Real fields don't stop all loss (Earth still leaks hydrogen and oxygen at its poles), and the
+  dynamo itself depends on far more than mass and spin (core composition, heat flow, convection)
+- Thresholds are single numbers where nature has ranges: plate tectonics at 0.3 Earth-masses, a dynamo
+  at 0.25, deuterium fusion at 13 Jupiter-masses (really ~11–16, depending on composition), the planet
+  criterion's mass-dominance proxy. Each was chosen to reproduce the real Solar System
+- Abiotic oxygen: water split by starlight, its hydrogen escaping to space, can leave oxygen behind
+  without any life (proposed for early Venus and for planets of active red dwarfs). Here only life
+  sustains O₂, so an oxygen-rich sky in Orrery always means a biosphere
 - Dust-phase disk evolution (formation starts at the planetesimal stage)
 - Moon–moon resonances *during hyperwarp* (they pause on their Kepler rails; announced in-app)
 - Mutual tidal locking (Pluto–Charon face each other; we model Charon's side only)
