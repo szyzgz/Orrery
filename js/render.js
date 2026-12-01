@@ -404,6 +404,132 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
   }
 
+  // ---- stars: a real surface, as the eye would see it ----
+  // The color of a blackbody at temperature T (K): Tanner Helland's fit to the CIE color curve.
+  // The Sun (5,772 K) comes out warm white, a 2,500 K red dwarf orange, a 20,000 K star blue-white.
+  function blackbodyRGB(T) {
+    const t = T / 100;
+    let r, g, bl;
+    if (t <= 66) { r = 255; g = 99.4708 * Math.log(t) - 161.1196; }
+    else { r = 329.6987 * Math.pow(t - 60, -0.1332); g = 288.1222 * Math.pow(t - 60, -0.0755); }
+    if (t >= 66) bl = 255; else if (t <= 19) bl = 0; else bl = 138.5177 * Math.log(t - 10) - 305.0448;
+    const k = v => Math.max(0, Math.min(255, v));
+    return [k(r), k(g), k(bl)];
+  }
+  // effective temperature from what the simulation already knows: L = 4πR²σT⁴, in solar units
+  ORR.starTeff = function (sys, i) {
+    const b = sys.meta[i];
+    const L = ORR.luminosity(b.m, b.kind, b.age);
+    const Rs = sys.R[i] / 4.6524e-3;
+    return 5772 * Math.pow(Math.max(L, 1e-9) / (Rs * Rs), 0.25);
+  };
+  // cellular (Worley) noise: distance to the nearest and second-nearest of a jittered grid of
+  // points. F2 − F1 is ~0 along the borders between cells — the dark intergranular lanes, where
+  // cooled gas sinks back down between the bright, rising cell centers.
+  function worleyLanes(x, y, seed) {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    let f1 = 9, f2 = 9;
+    for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+      const gx = xi + k, gy = yi + j;
+      let h = Math.imul(gx, 374761393) ^ Math.imul(gy, 668265263) ^ Math.imul(seed, 2246822519);
+      h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+      const dx = gx + ((h & 1023) / 1023) - x, dy = gy + (((h >>> 10) & 1023) / 1023) - y;
+      const d = dx * dx + dy * dy;
+      if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
+    }
+    return Math.sqrt(f2) - Math.sqrt(f1);
+  }
+  // the sunspot pattern renews about once a solar rotation (spots live weeks to months)
+  const SPOT_EPOCH_YR = 0.08;
+  ORR.spotEpoch = (sys) => Math.floor((sys.t || 0) / SPOT_EPOCH_YR);
+
+  // Paints a star's visible surface per pixel into the square around (cx, cy):
+  //  · limb darkening, the Sun's measured quadratic law I(μ) = 1 − a(1−μ) − b(1−μ)², PER COLOR:
+  //    blue darkens most toward the limb, red least (at the edge the Sun keeps ~44% of its red but
+  //    ~20% of its blue) — which is why the limb glows warm while the center looks white
+  //  · exposure: a star is blinding, so its light passes through a camera-like response curve that
+  //    keeps the center at the star's true color and lets the dim limb fall off softly
+  //  · granulation: polygonal convection cells with dark lanes between them — shown far coarser than the
+  //    real ~1,000 km granules (1/700 of the Sun's radius would be invisible)
+  //  · sunspots in bipolar groups at low latitudes, as many as the star's activity sets, riding
+  //    DIFFERENTIAL rotation (the Sun's equator turns in 25 days, its poles in ~35)
+  //  · faculae: bright patches around the spot groups, visible toward the limb
+  function paintStarSurface(c, sys, i, b, cx, cy, R, d2, phase, seed0) {
+    const T = ORR.starTeff(sys, i);
+    const core = blackbodyRGB(T).map(v => v / 255);
+    const LA = [0.36, 0.47, 0.60], LB = [0.20, 0.23, 0.20]; // quadratic limb-darkening, R / G / B
+    const EXPO = 0.5, EXPO_N = 1 / (1 - Math.exp(-EXPO));
+    const act = sys.activityOf ? sys.activityOf(i) : 0;
+    let noise;
+    if (_pnSeed === seed0 && _pnNoise) noise = _pnNoise;
+    else { noise = makePortraitNoise(seed0); _pnNoise = noise; _pnSeed = seed0; }
+    // spot groups for this epoch: seeded, so the same star at the same date shows the same sky
+    let s = ((seed0 * 2654435761) ^ (ORR.spotEpoch(sys) * 40503)) >>> 0 || 1;
+    const r01 = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const nSpots = act > 0.06 ? Math.round(act * act * 22 + act * 4) : 0;
+    const spots = [];
+    for (let g = 0; spots.length < nSpots && g < 40; g++) {
+      const hemi = r01() < 0.5 ? -1 : 1;
+      const lat = hemi * (0.09 + r01() * 0.5);             // ~5°–35°, both hemispheres
+      const lon = r01() * Math.PI * 2;
+      const big = 0.022 + r01() * 0.03 * (0.6 + act);      // umbra angular radius (rad)
+      spots.push({ lat, lon, ru: big });                    // leader
+      if (spots.length < nSpots)                            // follower: trails in longitude, a bit poleward (Joy's law)
+        spots.push({ lat: lat + hemi * 0.04, lon: lon - 0.13 - r01() * 0.06, ru: big * (0.6 + r01() * 0.4) });
+    }
+    for (const sp of spots) { sp.sl = Math.sin(sp.lat); sp.cl = Math.cos(sp.lat); }
+    const s0 = Math.ceil((R + 2) * d2) * 2;
+    const px0 = Math.round(cx * d2 - s0 / 2), py0 = Math.round(cy * d2 - s0 / 2);
+    const img = c.getImageData(px0, py0, s0, s0);
+    const data = img.data;
+    for (let yy = 0; yy < s0; yy++) {
+      for (let xx = 0; xx < s0; xx++) {
+        const nx = (xx + 0.5 - s0 / 2) / (R * d2), ny = (yy + 0.5 - s0 / 2) / (R * d2);
+        const r2 = nx * nx + ny * ny;
+        if (r2 > 1.06) continue;
+        const edge = Math.min(1, Math.max(0, (1 - Math.sqrt(r2)) * R * d2 * 0.9 + 0.5));
+        if (edge <= 0) continue;
+        const mu = Math.sqrt(Math.max(0, 1 - Math.min(r2, 1)));
+        const lat = Math.asin(Math.max(-1, Math.min(1, -ny)));
+        const sl = Math.sin(lat), s2 = sl * sl;
+        const diff = 1 - 0.1625 * s2 - 0.121 * s2 * s2;      // the Sun's differential rotation law
+        const lon = Math.atan2(nx, mu + 1e-6) + phase * diff;
+        // granulation: cellular — bright cell centers, dark lanes along the borders
+        const cl0 = Math.cos(lat);
+        const gx = lon * 44 * cl0, gy = lat * 44;
+        const lanes = worleyLanes(gx, gy, seed0);
+        const n1 = noise(gx * 0.31, gy * 0.31), n2 = noise(gx * 0.9 + 17.3, gy * 0.9 + 5.1);
+        const lane = Math.min(1, lanes / 0.22);
+        let I = 0.9 + 0.08 * lane + 0.04 * (n2 - 0.5);
+        // spots and faculae
+        let spotDim = 1, fac = 0;
+        const cl = Math.cos(lat);
+        for (const sp of spots) {
+          const cosd = sl * sp.sl + cl * sp.cl * Math.cos(lon - sp.lon);
+          const d = Math.acos(Math.max(-1, Math.min(1, cosd)));
+          const rp = sp.ru * 2.2;                            // penumbra reaches ~2.2× the umbra
+          // umbra ~20% of the photosphere's light, a sharp step to the ~70% penumbra, which
+          // then fades smoothly into the surrounding surface
+          if (d < sp.ru) spotDim = Math.min(spotDim, 0.2);
+          else if (d < rp) { const t = (d - sp.ru) / (rp - sp.ru); spotDim = Math.min(spotDim, 0.68 + 0.32 * t * t); }
+          if (d < rp * 3.2) fac = Math.max(fac, 1 - d / (rp * 3.2));
+        }
+        const m1 = 1 - mu;
+        I *= spotDim;
+        const facB = 0.22 * fac * Math.pow(m1, 1.4) * (0.6 + 0.4 * n1); // faculae brighten toward the limb
+        const o = (yy * s0 + xx) * 4;
+        for (let k = 0; k < 3; k++) {
+          const lin = core[k] * (I * (1 - LA[k] * m1 - LB[k] * m1 * m1) + facB);
+          const v = 255 * Math.min(1, (1 - Math.exp(-EXPO * lin)) * EXPO_N);
+          data[o + k] = data[o + k] * (1 - edge) + v * edge;
+        }
+        data[o + 3] = Math.max(data[o + 3], 255 * edge);
+      }
+    }
+    c.putImageData(img, px0, py0);
+  }
+  ORR._paintStarSurface = paintStarSurface;
+
   ORR.drawPortrait = function (sys, i, cv, phase, opts) {
     const b = sys.meta[i];
     if (!b || !cv) return;
@@ -468,14 +594,19 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     // ---- stars sit for a different kind of portrait ----
     if (ORR.isStellar(b.kind)) {
       const compact = b.kind === 'white dwarf' || b.kind === 'neutron star';
-      const R = compact ? (b.kind === 'neutron star' ? 6 : 12) : b.kind === 'brown dwarf' ? 26 : 34;
+      // living stars (not remnants, not brown dwarfs) get a real surface — see paintStarSurface
+      const surface = !compact && b.kind !== 'brown dwarf';
+      const R = face ? opts.R : compact ? (b.kind === 'neutron star' ? 6 : 12) : b.kind === 'brown dwarf' ? 26 : 34;
       const col = compact ? (b.kind === 'neutron star' ? '#cfe0ff' : '#dfe6f5') : base;
-      let g = c.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 3.1);
-      g.addColorStop(0, hexA(col, compact ? 0.7 : 0.5));
-      g.addColorStop(0.4, hexA(col, 0.14));
-      g.addColorStop(1, hexA(col, 0));
-      c.fillStyle = g;
-      c.beginPath(); c.arc(cx, cy, R * 3.1, 0, 7); c.fill();
+      let g;
+      if (!face) { // the map draws its own glow around a face
+        g = c.createRadialGradient(cx, cy, R * 0.4, cx, cy, R * 3.1);
+        g.addColorStop(0, hexA(col, compact ? 0.7 : 0.5));
+        g.addColorStop(0.4, hexA(col, 0.14));
+        g.addColorStop(1, hexA(col, 0));
+        c.fillStyle = g;
+        c.beginPath(); c.arc(cx, cy, R * 3.1, 0, 7); c.fill();
+      }
       if (b.kind === 'neutron star') { // lighthouse beams
         for (const s of [0, Math.PI]) {
           c.save(); c.translate(cx, cy); c.rotate(-0.6 + s);
@@ -486,13 +617,16 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
           c.restore();
         }
       }
+      if (surface) paintStarSurface(c, sys, i, b, cx, cy, R, d2, phase, seed);
+      else {
       g = c.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.1, cx, cy, R);
       g.addColorStop(0, '#ffffff');
       g.addColorStop(compact ? 0.7 : 0.45, lighten(col, 0.35));
       g.addColorStop(1, col);
       c.fillStyle = g;
       c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
-      if (!compact) { // granulation: the surface simmers
+      }
+      if (!compact && !surface) { // a brown dwarf: faint mottling and its bands
         c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.clip();
         for (let k = 0; k < 28; k++) {
           const a = rnd() * 6.28, rr = Math.sqrt(rnd()) * R * 0.92;
@@ -1011,7 +1145,9 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       ((b.atmo || 0) + (b.co2 || 0)).toFixed(2), b.atmoType, Math.round(sys.tempOf(i) / 8), b.life || '',
       Math.round(b.tilt || 0), b.scars ? b.scars.length : 0, (sys.dustNow ? sys.dustNow(b) : 0).toFixed(2),
       (sys.auroraOf ? sys.auroraOf(i) : 0).toFixed(2), Math.round((sys.tidalTK ? sys.tidalTK(i) : 0) / 5),
-      (sys.eclipseOf ? sys.eclipseOf(i) : 0).toFixed(2)].join('|');
+      (sys.eclipseOf ? sys.eclipseOf(i) : 0).toFixed(2),
+      // a star's face changes with its temperature, its activity and the spot pattern of the month
+      ORR.isStellar(b.kind) ? Math.round(ORR.starTeff(sys, i) / 40) + '/' + (sys.activityOf ? sys.activityOf(i) : 0).toFixed(2) + '/' + ORR.spotEpoch(sys) : ''].join('|');
     let e = faceCache.get(b.id);
     if (!e) { e = { cv: document.createElement('canvas'), key: null }; faceCache.set(b.id, e); }
     if (e.key !== key) {
@@ -1241,7 +1377,9 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       if (mv <= 0) continue;
       const bodyAlpha0 = mv;
       // big enough to carry detail? then this world is drawn as its real FACE (see faceFor)
-      const useFace = !ORR.isStellar(b.kind) && b.kind !== 'black hole' && pr >= FACE_MIN_PX;
+      // living stars carry a real surface too (paintStarSurface); remnants and brown dwarfs keep their disc
+      const livingStar = ORR.isStar(b.kind) && b.kind !== 'white dwarf' && b.kind !== 'neutron star' && b.kind !== 'black hole';
+      const useFace = (livingStar || !ORR.isStellar(b.kind)) && b.kind !== 'black hole' && pr >= FACE_MIN_PX;
       // cull by the full drawn extent (disc + glow), not just the center point —
       // otherwise a zoomed-in planet vanishes the moment its center leaves the screen
       const cullR = (ORR.isStellar(b.kind) ? pr * 9 : pr) + 80;

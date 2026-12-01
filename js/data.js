@@ -94,7 +94,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
   // peri: longitude of perihelion deg, node: longitude of ascending node deg.
   // r: body radius in AU. m: mass in solar masses.
   ORR.SOLAR_SYSTEM = [
-    { name: 'Sun', lore: "Born 4.6 billion years ago from a collapsing cloud of gas — possibly nudged into being by a nearby supernova. It holds 99.86% of everything here, and it is about halfway through its hydrogen.", kind: 'star', m: 1, r: 4.6524e-3, color: '#ffd27d' },
+    { name: 'Sun', lore: "Born 4.6 billion years ago from a collapsing cloud of gas — possibly nudged into being by a nearby supernova. It holds 99.86% of everything here, and it is about halfway through its hydrogen.", kind: 'star', m: 1, r: 4.6524e-3, color: '#ffd27d', rot: 609.1 },
     { name: 'Mercury', lore: "A cratered relic that may once have been larger — an ancient giant impact likely stripped much of its rock away. Its slow 3:2 spin makes a single solar day last two of its years.", rot: 1407.6, tilt: 0.03, az: 0, kind: 'planet', m: 1.6601e-7, r: 1.6310e-5, color: '#b7a9a0',
       el: { a: 0.38709893, e: 0.20563069, i: 7.00487, L: 252.25084, peri: 77.45645, node: 48.33167 } },
     { name: 'Venus', lore: "Earth's twin that went wrong. It may have had oceans once, before a runaway greenhouse boiled them into the sky. It spins backwards, so slowly that its day outlasts its year.", rot: -5832.5, atmoType: 'CO2', atmo: 3, co2: 89, tilt: 177.4, az: 30, kind: 'planet', m: 2.4478e-6, r: 4.0455e-5, color: '#e8c572',
@@ -196,7 +196,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
   // ones (Doyle et al., Science 333). Temperatures follow this simulation's
   // own star physics.
   ORR.KEPLER16 = [
-    { name: 'Kepler-16 A', lore: "A calm orange dwarf, cooler and dimmer than our Sun, in a 41-day orbit with a red companion. The pair eclipse each other like clockwork \u2014 those tiny dips in its starlight are what led the Kepler telescope here.", kind: 'star', m: 0.6897, r: 3.019e-3, color: '#ffc584' },
+    { name: 'Kepler-16 A', lore: "A calm orange dwarf, cooler and dimmer than our Sun, in a 41-day orbit with a red companion. The pair eclipse each other like clockwork \u2014 those tiny dips in its starlight are what led the Kepler telescope here.", kind: 'star', m: 0.6897, r: 3.019e-3, color: '#ffc584', rot: 842 },
     { name: 'Kepler-16 B', lore: "The small red partner \u2014 a third of its sibling's mass, a fraction of its light. The two stars whip around a shared point in empty space, and everything else in this system answers to them both.", kind: 'star', m: 0.20255, r: 1.0525e-3, color: '#ff8a5c',
       el: { a: 0.22431, e: 0.15944, i: 0, L: 0, peri: 0, node: 0 } },
     { name: 'Kepler-16 b', lore: "The first world confirmed to circle two suns at once. Science fiction promised such skies for decades \u2014 this one is real: a cold gas world the size of Saturn, 245 light-years away, whose every evening ends twice. Its discoverers could not resist the comparison either; the press conference had a Star Wars poster.", kind: 'planet', m: 3.179e-4, r: 3.5227e-4, rot: 10.5, atmoType: 'H2He', color: '#d8c49a', tilt: 2,
@@ -205,7 +205,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
   ];
 
   ORR.TRAPPIST1 = [
-    { name: 'TRAPPIST-1', lore: "An ultracool red dwarf barely larger than Jupiter, forty light-years away in Aquarius. In 2016\u20132017, astronomers found seven Earth-sized worlds huddled around it \u2014 the richest planetary haul of any known system. All seven are tidally locked, and their years click together in a near-perfect chain of resonances. Orbits here are the real measured values; temperatures follow this simulation's own, slightly dimmer star physics.", kind: 'star', m: 0.0898, r: 5.5457e-4, color: '#ff8f6a' },
+    { name: 'TRAPPIST-1', lore: "An ultracool red dwarf barely larger than Jupiter, forty light-years away in Aquarius. In 2016\u20132017, astronomers found seven Earth-sized worlds huddled around it \u2014 the richest planetary haul of any known system. All seven are tidally locked, and their years click together in a near-perfect chain of resonances. Orbits here are the real measured values; temperatures follow this simulation's own, slightly dimmer star physics.", kind: 'star', m: 0.0898, r: 5.5457e-4, color: '#ff8f6a', rot: 79.2 },
     { name: 'TRAPPIST-1 b', lore: "Innermost of the seven, circling its dim sun in a day and a half. JWST looked for an atmosphere and found, most likely, bare hot rock.", kind: 'planet', m: 4.127e-6, r: 4.753e-5, rot: 36.3, atmoType: 'CO2', co2: 0.005,
       el: { a: 0.01154, e: 0.006, i: 0, L: 0, peri: 0, node: 0 } },
     { name: 'TRAPPIST-1 c', lore: "Second out \u2014 likely another thin-aired rock. In this simulation's cooler star model it sits nearest the warm edge, so watch it closely.", kind: 'planet', m: 3.929e-6, r: 4.672e-5, rot: 58.1, atmoType: 'CO2', atmo: 0.1, co2: 0.05, water: 0.02,

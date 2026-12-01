@@ -82,6 +82,16 @@ calibrated so the real planets come out right, not comprehensive models. The orb
 - ◐ **Stellar death** at 120% of lifetime: below 8 M☉ → **white dwarf** (keeps ~55% of mass — the shed
   envelope loosens every orbit in the system); at 8 M☉+ → **supernova**: a 1.4 M☉ neutron star remains,
   the lost mass unbinds surviving planets, and the blast sears every atmosphere, ocean, and biosphere.
+- ◐ **Stellar surfaces, as the eye would see them** — the disc's color is the blackbody color of the
+  star's effective temperature, derived from what the simulation already knows (L = 4πR²σT⁴: the Sun
+  5,772 K, TRAPPIST-1 ~2,000 K in this model's slightly dim red-dwarf physics). Limb darkening follows
+  the Sun's measured quadratic law, per color — blue darkens most toward the edge, red least — so the
+  limb glows warm while the center looks white. Sunspots come in bipolar groups at low latitudes, as
+  many as the star's activity sets (§12), renew about monthly, and ride **differential rotation** (the
+  Sun's law: equator 25.4 d, poles ~35 d); faculae brighten around them toward the limb. Stars spin
+  at measured rates (the Sun 25.4 d, Kepler-16 A 35.1 d, TRAPPIST-1 3.3 d). Stylized: granulation is
+  drawn far coarser than real granules (~1,000 km, 1/700 of the Sun's radius, which would be
+  invisible), spots up to ~2× real size, and the same limb-darkening law serves every star.
 
 ## 2b. The Jupiter Squeezer — a speculative thought experiment
 
