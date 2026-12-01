@@ -8,7 +8,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40 # the suite needs ~18.5 min on shared runners; 20 cancelled two runs
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
