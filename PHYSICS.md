@@ -262,8 +262,11 @@ Everything in this section is *derived from state already in the simulation*; no
   simulator's own snowball mechanism, not scripted).
 - ◐ **Aurorae** — strength = air × wind × field. Field: the dynamo rule (mass ≥ 0.25 M⊕ and rotation
   < 200 h). Air: (P/0.3 bar)^½ capped at 1 (giants count as full air). Wind: stellar flux^0.35 with a
-  floor. Color by composition: N₂/O₂ green-teal (the 557.7 nm oxygen line), H₂/He violet (Jupiter's,
-  as Hubble sees), CO₂ dim blue. Ovals ~20° from each pole in the tilted frame, brightest on the night
+  floor. Color by composition, as the eye would see it: N₂/O₂ green-teal (the 557.7 nm oxygen line)
+  with a red-magenta fringe; CO₂ green as well (freed oxygen, same line — Mars's first visible
+  aurora, seen by Perseverance in 2024); H₂/He pink (hydrogen's H-alpha at 656 nm, with a lavender
+  H-beta fringe — the familiar purple Jupiter aurorae are Hubble's ultraviolet in false color);
+  nitrogen-methane air blue-violet (ionized N₂, 391/428 nm). Ovals ~20° from each pole in the tilted frame, brightest on the night
   side. Earth 0.78, Jupiter 0.49 > Saturn 0.41 > Uranus 0.34 > Neptune 0.32 (wind fades with distance);
   Mars, Venus, Titan, Moon: 0.
 - ● **Tidal heating, graded** — the existing tidal temperature T = 102·(R·M_parent²·e²/a⁶)^¼ K now

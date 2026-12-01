@@ -455,11 +455,19 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     const OCEAN_DEEP = [16, 52, 110], OCEAN_SHALLOW = [42, 106, 180], ICE = [235, 244, 255];
     const CLOUD = deck ? mix([255, 255, 255], baseRGB, 0.45) : [255, 255, 255];
     const DUST = [122, 108, 92];              // pulverized rock hanging in the air
-    // aurora: derived from field × wind × air (physics.auroraOf). Oxygen skies glow green-teal
-    // (the 557.7 nm line), hydrogen/helium skies (giants) glow violet-pink, CO2 skies a dim blue.
+    // aurora: derived from field × wind × air (physics.auroraOf). Colors are what an EYE would see,
+    // not false-color survey images:
+    //  · N2/O2: green-teal (atomic oxygen, 557.7 nm), red-magenta fringe up high (630 nm + N2)
+    //  · CO2: green too — CO2 splits and the freed oxygen glows on the same 557.7 nm line
+    //    (Perseverance saw exactly this, Mars's first visible aurora, 2024)
+    //  · H2/He (giants): pink — hydrogen's Balmer H-alpha (656 nm) with a little H-beta blue, the
+    //    glow of a hydrogen discharge tube. (Hubble's famous purple Jupiter aurorae are UV mapped
+    //    to false color; most of that light is invisible to the eye.) Lavender fringe from H-beta.
+    //  · CH4 (Titan-like: nitrogen air, no free oxygen): blue-violet, ionized N2 at 391/428 nm
     const aur = sys.auroraOf ? sys.auroraOf(i) : 0;
-    const AUR = b.atmoType === 'N2O2' ? [96, 235, 160] : b.atmoType === 'H2He' ? [190, 120, 255] : [110, 160, 235];
-    const AUR2 = b.atmoType === 'N2O2' ? [225, 90, 150] : [235, 150, 255]; // the high-altitude red/magenta fringe
+    const AUR = b.atmoType === 'H2He' ? [250, 118, 178] : b.atmoType === 'CO2' ? [118, 222, 150]
+      : b.atmoType === 'CH4' ? [128, 140, 255] : [96, 235, 160];
+    const AUR2 = b.atmoType === 'H2He' ? [196, 156, 255] : [225, 90, 150]; // the high-altitude fringe
     const dust = sys.dustNow ? sys.dustNow(b) : 0; // ejecta veil still aloft (0..1)
 
     const s0 = Math.ceil((R + 2) * d2) * 2;         // device-pixel square around the globe
