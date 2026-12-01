@@ -231,7 +231,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       year = Math.round((ORR.app.sys.epoch === 'zero' ? 0 : ORR.EPOCH_YEAR) + ORR.app.sys.t);
     }
     info.textContent = name == null ? ''
-      : name + ' · ' + n + ' bodies · year ' + year.toLocaleString('en-US');
+      : name + ' · ' + n + ' bodies · year ' + (year >= 10000 ? year.toLocaleString('en-US') : year); // a year has no thousands comma until it's huge
   }
   refreshContinue();
 
@@ -295,7 +295,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       const s = saves[name];
       const row = document.createElement('div'); row.className = 'tsRow';
       const btn = document.createElement('button'); btn.className = 'tbtn preset';
-      btn.innerHTML = `<b></b><span>${s.n} bodies · year ${s.year.toLocaleString('en-US')} · ${new Date(s.at).toLocaleDateString()}${s.locked ? ' · locked' : ''}</span>`;
+      btn.innerHTML = `<b></b><span>${s.n} bodies · year ${s.year >= 10000 ? s.year.toLocaleString('en-US') : s.year} · ${new Date(s.at).toLocaleDateString()}${s.locked ? ' · locked' : ''}</span>`;
       btn.querySelector('b').textContent = name;
       btn.addEventListener('click', () => { ORR.loadSystem(name); dismiss(); });
       const del = document.createElement('button'); del.className = 'tsDel'; del.textContent = '×'; del.title = 'delete this save';

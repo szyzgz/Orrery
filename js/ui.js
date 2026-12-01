@@ -158,7 +158,12 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
   const SPAWN_COLORS = ['#8fd6a8', '#e8a0c8', '#a0b8e8', '#e8c572', '#c8a0e8', '#7fd8c8', '#d97a55', '#9fd8de'];
 
   const hintEl = document.getElementById('hint');
-  const defaultHint = () => 'click a body · drag to pan · scroll to zoom · space to pause';
+  // touchscreens get their own words — no scroll wheel, no space bar
+  const mq = q => !!(window.matchMedia && window.matchMedia(q).matches);
+  const touchFirst = mq('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && !mq('(hover: hover)'));
+  const defaultHint = () => touchFirst
+    ? 'tap a body · drag to pan · pinch to zoom'
+    : 'click a body · drag to pan · scroll to zoom · space to pause';
   ORR.setHint = function (t) {
     hintEl.textContent = t || defaultHint();
     hintEl.classList.toggle('active', !!t);
@@ -596,7 +601,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       row.className = 'srow';
       const info = document.createElement('div');
       info.className = 'sinfo';
-      info.innerHTML = `<b></b><span>${e.n} bodies · year ${e.year.toLocaleString('en-US')} · ${new Date(e.at).toLocaleDateString()}${e.locked ? ' · locked' : ''}</span>`;
+      info.innerHTML = `<b></b><span>${e.n} bodies · year ${e.year >= 10000 ? e.year.toLocaleString('en-US') : e.year} · ${new Date(e.at).toLocaleDateString()}${e.locked ? ' · locked' : ''}</span>`;
       info.querySelector('b').textContent = name;
       const loadB = document.createElement('button');
       loadB.textContent = 'load';

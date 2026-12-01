@@ -72,10 +72,36 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
   const cam = ORR.cam;
   const ui = ORR.ui;
 
-  // ---- pointer: click select / drag pan / wheel zoom ----
+  // ---- pointer: click select / drag pan / wheel zoom / two-finger pinch ----
   let dragging = false, dragMoved = false, lastPx = 0, lastPy = 0;
+  // every finger (or mouse) currently down; two of them = a pinch
+  const touches = new Map();
+  let pinch = null; // { d, mx, my } — finger spread + midpoint at the last move
+
+  function zoomAt(sx, sy, ns) {
+    // keep the world point under (sx, sy) fixed while the scale changes
+    const [wx, wy] = ORR.screenToWorld(sx, sy);
+    ns = Math.min(Math.max(ns, 0.15), 6e7);
+    cam.cx = wx - (wx - cam.cx) * (cam.scale / ns);
+    cam.cy = wy - (wy - cam.cy) * (cam.scale / ns);
+    cam.scale = ns;
+  }
+  function pinchState() {
+    const [a, b] = [...touches.values()];
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  }
 
   canvas.addEventListener('pointerdown', e => {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2 && !ORR.placing.active) {
+      // second finger: the drag becomes a pinch, and it can never count as a tap
+      pinch = pinchState();
+      dragging = false; dragMoved = true;
+      cam.followId = null; cam.tw = null;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* pointer already gone — the pinch still works */ }
+      return;
+    }
+    if (touches.size > 2) return;
     const P = ORR.placing;
     if (P.active) {
       const [wx, wy] = ORR.screenToWorld(e.clientX, e.clientY);
@@ -90,6 +116,16 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && touches.size === 2) {
+      const now = pinchState();
+      zoomAt(now.mx, now.my, cam.scale * (now.d / pinch.d));
+      // the midpoint drags the sky along with it
+      cam.cx -= (now.mx - pinch.mx) / cam.scale;
+      cam.cy += (now.my - pinch.my) / cam.scale;
+      pinch = now;
+      return;
+    }
     const P = ORR.placing;
     if (P.active) {
       const [wx, wy] = ORR.screenToWorld(e.clientX, e.clientY);
@@ -111,7 +147,21 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       canvas.style.cursor = ui.hoverId != null ? 'pointer' : 'default';
     }
   });
+  function liftFinger(e) {
+    touches.delete(e.pointerId);
+    if (!pinch) return false;
+    if (touches.size < 2) {
+      pinch = null;
+      // the finger still down carries on as a plain pan, from where it is now
+      const rest = [...touches.values()][0];
+      if (rest) { dragging = true; dragMoved = true; lastPx = rest.x; lastPy = rest.y; }
+    }
+    return true;
+  }
+  canvas.addEventListener('pointercancel', e => { if (!liftFinger(e)) dragging = false; });
   canvas.addEventListener('pointerup', e => {
+    if (liftFinger(e)) return;
+    if (touches.size > 0) return; // a stray extra finger lifting mid-gesture
     const P = ORR.placing;
     if (P.active) {
       if (P.stage === 2) ORR.finishPlacement();
@@ -135,16 +185,40 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     cam.scale = Math.min(90 / app.sys.R[i], 6e7);
   });
 
+  // Wheel events come from three very different hands:
+  //  - a mouse wheel: discrete notches, vertical only → zoom (unchanged, it feels right)
+  //  - a trackpad pinch: the browser sends it as wheel + ctrlKey, tiny deltas → gentle zoom
+  //  - a trackpad two-finger swipe: a stream of small, often diagonal deltas that keeps
+  //    coasting after the fingers lift (macOS momentum) → pan, like a map
+  // Zooming on every swipe event is what used to race the view to the edge of the
+  // zoom range, so swipes pan, and no single event may zoom more than one notch.
+  let padUntil = 0; // while a wheel stream is known to come from a trackpad
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     cam.tw = null; // manual zoom cancels any fly-to
-    const f = Math.exp(-e.deltaY * 0.0026); // brisk — the solar system is big
-    const [wx, wy] = ORR.screenToWorld(e.clientX, e.clientY);
-    const ns = Math.min(Math.max(cam.scale * f, 0.15), 6e7);
-    // keep the point under the cursor fixed
-    cam.cx = wx - (wx - cam.cx) * (cam.scale / ns);
-    cam.cy = wy - (wy - cam.cy) * (cam.scale / ns);
-    cam.scale = ns;
+    const k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1; // lines/pages → px
+    const dx = e.deltaX * k, dy = e.deltaY * k;
+    const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+
+    if (e.ctrlKey) { // trackpad pinch (or ctrl + mouse wheel)
+      zoomAt(e.clientX, e.clientY, cam.scale * Math.exp(-clamp(dy, 30) * 0.012));
+      return;
+    }
+    const now = performance.now();
+    // a sideways component or a fractional delta only ever comes from a trackpad;
+    // once seen, the rest of that stream (including its momentum tail) counts too
+    if (e.deltaMode === 0 && (dx !== 0 || !Number.isInteger(dy))) padUntil = now + 300;
+    else if (now < padUntil) padUntil = now + 300;
+
+    if (now < padUntil) { // two-finger swipe: move the sky under the fingers
+      cam.followId = null;
+      cam.cx += dx / cam.scale;
+      cam.cy -= dy / cam.scale;
+      return;
+    }
+    // mouse wheel: brisk — the solar system is big. A notch is ~100 px, so the cap
+    // leaves the mouse untouched and only stops a runaway burst.
+    zoomAt(e.clientX, e.clientY, cam.scale * Math.exp(-clamp(dy, 120) * 0.0026));
   }, { passive: false });
 
   let lastDivCheck = 0;

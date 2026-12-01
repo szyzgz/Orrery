@@ -2,7 +2,7 @@
    Strategy: stale-while-revalidate. Serve from cache instantly (offline-first),
    and refresh the cache from the network in the background so a new deploy is
    picked up on the next launch. Bump CACHE when the shell changes materially. */
-const CACHE = "orrery-v1";
+const CACHE = "orrery-v2";
 const SHELL = [
   "./",
   "./index.html",

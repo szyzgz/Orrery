@@ -45,7 +45,13 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
     canvas.width = W * dpr; canvas.height = H * dpr;
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     makeStars();
-    if (!resize.done) { cam.scale = Math.min(W, H) / 7; resize.done = true; }
+    if (!resize.done) {
+      cam.scale = Math.min(W, H) / 7;
+      // a phone-narrow screen would squeeze Venus + Mercury under the Sun's disc:
+      // frame the inner planets instead (Mars still fits; the belt runs off the edge)
+      if (W < 600) cam.scale = Math.max(cam.scale, W / 4);
+      resize.done = true;
+    }
   }
 
   let twinkles = [];
@@ -150,7 +156,15 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
   // real body radii in AU are microscopic, so R*scale never beats the floor at any
   // ordinary zoom. The floor GROWS as you scroll in (zoomBoost), now scaled per-body
   // by real radius (sizeMul) so relative sizes show even with the whole system in frame.
-  function zoomBoost() { return Math.min(16, Math.max(1, Math.sqrt(cam.scale / 150))); }
+  // Past 16× it keeps growing, only more gently (¼ power): a hard cap left a dead band — for
+  // Earth, ~30× of zoom where the floor had stopped growing but true size hadn't caught up yet,
+  // so the disc sat frozen at 48 px and zooming looked broken. Now apparent size always answers
+  // the zoom, and the floor still hands over smoothly to true size as you close in.
+  function zoomBoost() {
+    const b = Math.sqrt(cam.scale / 150);
+    if (b <= 1) return 1;
+    return b <= 16 ? b : 16 * Math.sqrt(b / 16);
+  }
   // a moon is drawn only as far as its orbit is RESOLVABLE. Zoomed out, Io's whole orbit is
   // under a pixel — the moon can't honestly be shown apart from Jupiter, so instead of piling
   // it onto his disc (or shrinking him to make room) it simply fades away, and returns as you
@@ -181,8 +195,11 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
         parentPx = drawRadius(sys.R[j], sys.meta[j]);
       }
       const distPx = Math.hypot(sys.x[i] - cx, sys.y[i] - cy) * cam.scale;
-      // resolvable once it sits clear of the parent's drawn limb: fade over ~10px past it
-      v = Math.min(1, Math.max(0, (distPx - parentPx - 2) / 10));
+      // resolvable once its own drawn disc sits clear of the parent's drawn limb: fade over
+      // ~10px past it. (Measuring only the moon's CENTER let a big drawn moon slide halfway onto
+      // her planet before fading — both discs are enlarged, so both must fit.)
+      const selfPx = drawRadius(sys.R[i], b);
+      v = Math.min(1, Math.max(0, (distPx - parentPx - selfPx - 2) / 10));
     }
     b._mvAt = orbitCacheAt; b._mvScale = cam.scale; b._mv = v;
     return v;
