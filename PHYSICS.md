@@ -113,6 +113,33 @@ Jupiter flickers like a young brown dwarf; it never becomes a star.
   Squeezer assumes an unexplained external pressure. It answers the question "could Jupiter
   become a star?" — briefly, under enough compression, and at the cost of his moons' climates.
 
+## 2c. The radio sky — a star as a radio telescope sees it
+
+In visible light we see the photosphere. At radio wavelengths the view climbs: millimetre waves come
+from the low chromosphere, centimetre waves from the upper chromosphere, metre waves from the corona,
+which is opaque to them. The radio Sun is hotter and larger the longer the wavelength, and its limb
+brightens instead of darkening.
+
+- ● **Free-free opacity of the corona**: κ = 9.78×10⁻³·n²/(ν²T^1.5)·(18.2 + ln T^1.5 − ln ν) (cgs; the
+  coronal Gaunt factor, Dulk 1985), integrated through an exponential corona with the values fitted to
+  the quiet Sun by Zirin, Baumert & Hurford (1991): T = 10⁶ K, base density 3.2×10⁸ cm⁻³, scale height
+  5×10⁹ cm.
+- ● **Radiative transfer**: T_b = T_cor·(1 − e^(−τ/μ)) + T_chr·e^(−τ/μ), μ = cos of the angle from disc
+  centre. The slanting path through the corona near the limb is what brightens it: at 21 cm the model's
+  limb (μ = 0.2) is ~3.5× brighter than the centre.
+- ◐ **Chromosphere temperature by frequency**: higher frequencies look deeper and cooler. Anchored to
+  measurements and interpolated in log ν: ~11,000 K across 1.4–18 GHz (Owens Valley, Zirin et al. 1991),
+  7,300 K at 100 GHz and ~6,000 K at 230 GHz (ALMA). Tests at 100 and 230 GHz therefore check the
+  calibration; the tests at 1.4–18 GHz and at metre waves check the physics.
+- ◐ **Radio size**: where the corona's optical depth reaches 1. A single scale height understates the
+  metre-wave Sun (model 1.03 R☉ at 150 MHz; observed ~1.2–1.3 R☉, where refraction, scattering and the
+  corona's slower falloff matter), so sizes grow in the right direction but not by the right amount.
+- Disc-centre values from the model: 7,300 K at 3 mm · 11,100 K at 1.8 cm · 16,400 K at 10.7 cm ·
+  32,700 K at 21 cm · ~890,000 K at 2 m. The visible surface is 5,772 K.
+- Not yet modelled: active regions (bright at centimetre wavelengths over sunspots, the reverse of visible
+  light), the 10.7 cm activity index (needs the whole disc and the corona above the limb integrated),
+  radio bursts from flares, and other stars (every star currently wears the solar template).
+
 ## 3. Temperature & climate (rocky worlds)
 
 - ● **EMERGENT ICE AGES (Milankovitch cycles)** — measured, not scripted (the orbital cycle is pure n-body;

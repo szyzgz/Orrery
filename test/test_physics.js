@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const home = path.join(__dirname, '..');
-for (const f of ['data', 'kepler', 'physics']) eval(fs.readFileSync(path.join(home, 'js', f + '.js'), 'utf8'));
+for (const f of ['data', 'kepler', 'physics', 'radio']) eval(fs.readFileSync(path.join(home, 'js', f + '.js'), 'utf8'));
 
 ORR.seedRand(4242); // deterministic dice: same universe every run
 
@@ -1404,6 +1404,26 @@ check('past 3999, plain digits', ORR.roman(5000) === '5000');
     `Saturn ${ub('Saturn').rings.length} system(s), Uranus ${ub('Uranus').rings[0].bands.length} rings`);
   check('debris rings from play survive the upgrade',
     ub('Jupiter').rings.length === 2 && ub('Jupiter').rings.some(rg => rg.made === 'moon rubble'), ub('Jupiter').rings.map(rg => rg.made).join(' + '));
+}
+
+// --- the radio sky (js/radio.js): the quiet Sun against measured brightness temperatures
+{
+  const R = ORR.radio, K = t => Math.round(t).toLocaleString('en') + ' K';
+  const t17 = R.tb(17), t100 = R.tb(100), t230 = R.tb(230);
+  check('radio: 17 GHz quiet Sun ~10⁴ K (Nobeyama; OVRO chromosphere ~11,000 K)', t17 > 9000 && t17 < 12500, K(t17));
+  check('radio: 100 GHz within ALMA disc-centre range 6,860–8,380 K', t100 > 6860 && t100 < 8380, K(t100));
+  check('radio: 230 GHz within ALMA range ~5,500–7,400 K', t230 > 5500 && t230 < 7400, K(t230));
+  const t14 = R.tb(1.4), t28 = R.tb(2.8), t18 = R.tb(18);
+  check('radio: centimetre Sun hotter at longer wavelengths (1.4 > 2.8 > 18 GHz)', t14 > t28 && t28 > t18, `${K(t14)} > ${K(t28)} > ${K(t18)}`);
+  check('radio: 1.4 GHz well above the chromosphere, corona showing through', t14 > 20000 && t14 < 60000, K(t14));
+  const t015 = R.tb(0.15);
+  check('radio: metre waves see an opaque corona, T_b approaches 10⁶ K', t015 > 5e5 && t015 <= 1e6, K(t015));
+  check('radio: never colder than the visible surface at mm–cm', [230, 100, 17, 2.8, 1.4].every(f => R.tb(f) > 5772));
+  check('radio: limb brighter than centre at 1.4 GHz (the reverse of visible light)', R.tb(1.4, 0.2) > R.tb(1.4, 1), `${K(R.tb(1.4, 0.2))} vs ${K(R.tb(1.4, 1))}`);
+  check('radio: limb brightening grows toward long wavelengths', R.tb(1.4, 0.2) / R.tb(1.4) > R.tb(17, 0.2) / R.tb(17));
+  const r015 = R.radius(0.15), r14 = R.radius(1.4), r17 = R.radius(17);
+  check('radio: Sun larger at 2 m than at 21 cm than at 1.8 cm', r015 > r14 && r14 >= r17 && r17 >= 1, `${r015.toFixed(3)} > ${r14.toFixed(3)} ≥ ${r17.toFixed(3)} R☉`);
+  check('radio: no runaway sizes (one scale height understates the metre-wave Sun)', r015 < 1.5, r015.toFixed(3) + ' R☉');
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
