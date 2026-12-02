@@ -1239,7 +1239,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
       }
     }
 
-    // ghost futures. Two modes (Jackie's 3am design): one body nudged but
+    // ghost futures. Two modes: one body nudged but
     // EVERYONE shown (what would Mars cause?), or the whole system nudged.
     // Echoes stay hidden beneath their real body until chaos visibly parts them.
     const ghosts = ORR.app && ORR.app.ghosts;

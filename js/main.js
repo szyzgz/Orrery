@@ -21,7 +21,7 @@ var ORR = globalThis.ORR = globalThis.ORR || {};
 
   ORR.toggleGhosts = function () {
     if (app.ghosts.length) { ORR.clearGhosts(); return; }
-    // Jackie's 3am design: a body selected → nudge ONLY it, but show everyone
+    // ghost design: a body selected → nudge ONLY it, but show everyone
     // (what would Mars cause?); nothing selected → nudge the whole system
     const sel = ORR.ui && ORR.ui.selectedId != null ? app.sys.indexOf(ORR.ui.selectedId) : -1;
     const name = sel >= 0 ? app.sys.meta[sel].name : null;

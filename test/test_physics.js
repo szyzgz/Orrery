@@ -269,7 +269,7 @@ check('Io still bound to Jupiter after 8 yr', sys.meta[ioEl2.attractor].name ===
   check('system integrates after rescale', s.t > 0.4);
 }
 
-// --- moist greenhouse: Jackie's 0.8 AU Earth-clone scenario
+// --- moist greenhouse: the 0.8 AU Earth-clone scenario
 {
   const s = new ORR.System();
   s.addBody({ name: 'Star', kind: 'star', m: 1, r: 4.65e-3, color: '#fff' }, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
@@ -278,7 +278,7 @@ check('Io still bound to Jupiter after 8 yr', sys.meta[ioEl2.attractor].name ===
     { x: 1.0, y: 0, z: 0, vx: 0, vy: 2 * Math.PI, vz: 0 });
   const i = () => s.meta.indexOf(p);
   check('starts temperate at 1 AU', s.tempOf(i()) < 20 && p.waterState === 'liquid', s.tempOf(i()).toFixed(1) + ' °C');
-  s.setOrbitDistance(i(), 0.8); // Jackie's move: drag it inward
+  s.setOrbitDistance(i(), 0.8); // drag it inward
   const T = s.tempOf(i());
   check('0.8 AU: vapor feedback pushes past 40 °C', T > 40 && T < 70, T.toFixed(1) + ' °C');
   check('0.8 AU: water still liquid (not boiling)', p.waterState === 'liquid', p.waterState);
@@ -296,7 +296,7 @@ check('Io still bound to Jupiter after 8 yr', sys.meta[ioEl2.attractor].name ===
   })());
 }
 
-// --- ice-albedo cascade: Jackie's 1.1 AU "-2 °C but temperate?" scenario
+// --- ice-albedo cascade: the 1.1 AU "-2 °C but temperate?" scenario
 {
   const s = new ORR.System();
   s.addBody({ name: 'Star', kind: 'star', m: 1, r: 4.65e-3, color: '#fff' }, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
@@ -1146,7 +1146,7 @@ check('past 3999, plain digits', ORR.roman(5000) === '5000');
   check('legacy saves assume J2000', ORR.deserialize(old).epoch === 'j2000');
 }
 
-// --- volcanic CO2 counts as air (Jackie's accounting catch)
+// --- volcanic CO2 counts as air (an accounting catch from play-testing)
 {
   const s = new ORR.System();
   s.addBody({ name: 'Star', kind: 'star', m: 1, r: 4.65e-3, color: '#fff' }, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
@@ -1162,7 +1162,7 @@ check('past 3999, plain digits', ORR.roman(5000) === '5000');
   check('40 bar of volcanic CO2 is crushing', h2.notes.some(n => /crushing/.test(n)), JSON.stringify(h2.notes));
 }
 
-// --- titles are earned by persistence: no demotion for a fly-by (Jackie's wobble)
+// --- titles are earned by persistence: no demotion for a fly-by (a play-testing catch)
 {
   const s = new ORR.System();
   s.addBody({ name: 'Star', kind: 'star', m: 1, r: 4.65e-3, color: '#fff' }, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });

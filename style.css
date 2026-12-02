@@ -415,7 +415,7 @@ button:active { transform: translateY(0); }
   #warpLabel { min-width: 76px; font-size: 12px; }
 }
 
-/* ---- star wallpaper: buttons are windows into one shared sky (Jackie's Cloud Island idea) ----
+/* ---- star wallpaper: buttons are windows into one shared sky ----
    background-attachment:fixed anchors every layer to the viewport, so the field
    continues seamlessly from button to button — and a lone meteor (layer 1) glides
    along the whole strip every ~84 s, crossing each window in turn */
@@ -445,7 +445,7 @@ button:active { transform: translateY(0); }
     radial-gradient(1.85px 1.85px at 41px 23px, rgba(255, 210, 125, 0.65) 50%, transparent 51%),
     radial-gradient(1.35px 1.35px at 23px 15px, rgba(159, 178, 216, 0.8) 50%, transparent 51%);
 }
-/* toggled-on: the stars light up fully over teal-tinted glass (Jackie's idea) */
+/* toggled-on: the stars light up fully over teal-tinted glass */
 #topbar button.on, .tgrp > button.on {
   background-color: rgba(52, 104, 94, 0.6);
   color: #dff5ef; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
@@ -673,7 +673,7 @@ input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
   --ob-faint: #8291b5;
 }
 
-/* ---- panels: frosted glass at the same level as the topbar buttons (Jackie's calibration).
+/* ---- panels: frosted glass at the same level as the topbar buttons.
    NOTE: this block is the EFFECTIVE one — it overrides the earlier #panel glass block (~line 477),
    so panel background/backdrop live HERE. ---- */
 #panel, #designer, #editor, #systems, #bodies, #logbook, #help {
